@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calcul éclair</title>
+<link rel="stylesheet" href="livret/polices/polices.css?v=202611131323">
+<link rel="stylesheet" href="numeration/numeration.css?v=202611131323">
+<link rel="stylesheet" href="jeux/jeux.css?v=202611131323">
+</head>
+<body>
+<div class="wrap" id="wrap"></div>
+<script src="livret/export-resultat.js?v=202611131323"></script>
+<script src="livret/resultat-activite.js?v=202611131323"></script>
+<script src="jeux/jeux.js?v=202611131323"></script>
+<script>
+/* Calcul mental : le plus de calculs justes possible en une minute. */
+const zone = Jeu.page({lettre: '⚡', titre: 'Calcul éclair', consigne: 'Tu as <b>une minute</b> pour faire le plus de calculs possible, de tête. Tape le résultat puis la touche <b>Entrée</b>. Le mode sans chrono permet de s’entraîner à son rythme.'});
+const {hasard: h, choisir} = Jeu;
+const NIVEAUX = [
+  {id: 'add', titre: '+ et −', calc(){ const a = h(5, 60), b = h(2, 40); return Math.random() < .5 ? [`${a} + ${b}`, a + b] : [`${a + b} − ${b}`, a]; }},
+  {id: 'tab', titre: 'Tables ×', calc(){ const a = h(2, 10), b = h(2, 10); return [`${a} × ${b}`, a * b]; }},
+  {id: 'div', titre: '÷ exactes', calc(){ const a = h(2, 10), b = h(2, 10); return [`${a * b} ÷ ${a}`, b]; }},
+  {id: 'mix', titre: 'Mélange', calc(){ return choisir(NIVEAUX.slice(0, 3)).calc(); }},
+  {id: 'pro', titre: 'Astuces', calc(){ return choisir([
+    () => { const a = h(11, 99); return [`${a} × 10`, a * 10]; },
+    () => { const a = h(2, 40) * 2; return [`la moitié de ${a}`, a / 2]; },
+    () => { const a = h(12, 49); return [`le double de ${a}`, a * 2]; },
+    () => { const a = h(1, 9) * 100; return [`${a} ÷ 100`, a / 100]; },
+    () => { const a = h(1, 9) * 4; return [`25 % de ${a * 10}`, a * 10 / 4]; },
+    () => { const a = h(11, 89); return [`${a} + 99`, a + 99]; }
+  ])(); }}
+];
+const score = Jeu.compteur('Calcul éclair', 'calculs justes');
+let niv = NIVEAUX[0], chrono = true, c, fin, minuteur, faits, enCours = false;
+
+zone.innerHTML = `<div id="niv"></div>
+  <div class="niveaux" role="group" aria-label="Mode"><button type="button" id="m1" aria-pressed="true">Une minute</button><button type="button" id="m2" aria-pressed="false">Sans chrono</button></div>
+  <section class="qcard"><div class="chrono" id="temps" aria-live="off"></div><div class="calcul" id="calc" aria-live="polite"></div>
+  <div class="ligne-rep" style="justify-content:center"><label class="sr" for="rep">Résultat</label><input id="rep" class="field" inputmode="decimal" autocomplete="off" disabled>
+  <button type="button" class="btn" id="go">C’est parti !</button></div><div id="msg"></div></section>`;
+Jeu.niveaux(Jeu.$('niv'), NIVEAUX, niv.id, id => { niv = NIVEAUX.find(x => x.id === id); arreter(); });
+const mode = v => { chrono = v; Jeu.$('m1').setAttribute('aria-pressed', String(v)); Jeu.$('m2').setAttribute('aria-pressed', String(!v)); arreter(); };
+Jeu.$('m1').addEventListener('click', () => mode(true)); Jeu.$('m2').addEventListener('click', () => mode(false));
+
+function arreter(){
+  clearInterval(minuteur); enCours = false;
+  Jeu.$('rep').disabled = true; Jeu.$('rep').value = '';
+  Jeu.$('go').hidden = false; Jeu.$('go').textContent = 'C’est parti !';
+  Jeu.$('calc').textContent = ''; Jeu.$('temps').textContent = chrono ? '1:00' : '';
+  Jeu.message(Jeu.$('msg'), '', '', '');
+}
+function suivant(){ c = niv.calc(); Jeu.$('calc').textContent = c[0].replace(/(\d)(?=(\d{3})+\b)/g, '$1 ') + ' = ?'; Jeu.$('rep').value = ''; Jeu.$('rep').className = 'field'; }
+function partir(){
+  faits = []; enCours = true;
+  Jeu.$('go').hidden = !chrono ? false : true; Jeu.$('go').textContent = 'J’arrête';
+  Jeu.$('rep').disabled = false; Jeu.$('rep').focus();
+  Jeu.message(Jeu.$('msg'), '', '', '');
+  suivant();
+  if(chrono){
+    fin = Date.now() + 60000;
+    const tic = () => { const s = Math.max(0, Math.ceil((fin - Date.now()) / 1000)); Jeu.$('temps').textContent = `0:${String(s).padStart(2, '0')}`; if(s === 0) terminer(); };
+    tic(); minuteur = setInterval(tic, 250);
+  }
+}
+function terminer(){
+  clearInterval(minuteur); enCours = false;
+  Jeu.$('rep').disabled = true; Jeu.$('calc').textContent = '';
+  const justes = faits.filter(f => f.ok).length;
+  const erreurs = faits.filter(f => !f.ok);
+  Jeu.message(Jeu.$('msg'), justes ? 'ok' : 'bad', `${justes} calcul${justes > 1 ? 's' : ''} juste${justes > 1 ? 's' : ''} sur ${faits.length}`,
+    erreurs.length ? 'À revoir : ' + erreurs.slice(0, 8).map(f => `${Jeu.esc(f.q)} = <b>${Jeu.nb(f.bonne)}</b>`).join(' · ') : (faits.length ? 'Aucune erreur, bravo !' : ''));
+  faits.forEach(f => score.partie(f.ok, f.q, f.donne, f.bonne));
+  Jeu.$('go').hidden = false; Jeu.$('go').textContent = 'Rejouer';
+}
+Jeu.$('go').addEventListener('click', () => { if(enCours) terminer(); else partir(); });
+Jeu.$('rep').addEventListener('keydown', e => {
+  if(e.key !== 'Enter' || !enCours) return;
+  e.preventDefault();
+  const v = Jeu.$('rep').value.trim().replace(/\s/g, '').replace(',', '.'); if(v === '') return;
+  const ok = +v === c[1];
+  faits.push({q: c[0], donne: Jeu.$('rep').value.trim(), bonne: c[1], ok});
+  Jeu.$('rep').className = 'field ' + (ok ? 'ok' : 'bad');
+  if(!chrono && !ok){ Jeu.message(Jeu.$('msg'), 'bad', `${c[0]} = ${Jeu.nb(c[1])}`, ''); }
+  else if(!chrono) Jeu.message(Jeu.$('msg'), 'ok', 'Juste !', '');
+  setTimeout(() => { if(enCours) suivant(); }, ok ? 150 : (chrono ? 400 : 900));
+});
+arreter();
+</script>
+</body>
+</html>

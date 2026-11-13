@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convertis vite</title>
+<link rel="stylesheet" href="livret/polices/polices.css?v=202611131323">
+<link rel="stylesheet" href="numeration/numeration.css?v=202611131323">
+<link rel="stylesheet" href="jeux/jeux.css?v=202611131323">
+</head>
+<body>
+<div class="wrap" id="wrap"></div>
+<script src="livret/export-resultat.js?v=202611131323"></script>
+<script src="livret/resultat-activite.js?v=202611131323"></script>
+<script src="jeux/jeux.js?v=202611131323"></script>
+<script>
+/* Le plus de conversions justes en une minute. Les résultats sont calculés en déplaçant la virgule,
+   sans erreur d'arrondi. */
+const zone = Jeu.page({lettre: '⇄', titre: 'Convertis vite', consigne: 'Tu as <b>une minute</b> pour faire le plus de conversions possible. Tape le résultat puis <b>Entrée</b>. Le mode sans chrono permet de s’entraîner, avec la correction après chaque réponse.'});
+const {hasard: h, choisir} = Jeu;
+// Chaque unité avec son rang : on passe de l'une à l'autre en décalant la virgule.
+const FAMILLES = {
+  long: {titre: 'Longueurs', u: [['km', 3], ['hm', 2], ['dam', 1], ['m', 0], ['dm', -1], ['cm', -2], ['mm', -3]]},
+  masse: {titre: 'Masses', u: [['t', 6], ['kg', 3], ['hg', 2], ['dag', 1], ['g', 0], ['dg', -1], ['cg', -2], ['mg', -3]]},
+  cap: {titre: 'Capacités', u: [['hl', 2], ['dal', 1], ['l', 0], ['dl', -1], ['cl', -2], ['ml', -3]]},
+  aire: {titre: 'Aires', u: [['km²', 6], ['ha', 4], ['a', 2], ['m²', 0], ['dm²', -2], ['cm²', -4]]},
+  vol: {titre: 'Volumes', u: [['m³', 3], ['dm³', 0], ['l', 0], ['cl', -2], ['ml', -3], ['cm³', -3]]}
+};
+// Décaler la virgule de e rangs, à partir d'une écriture en chaîne : aucun arrondi.
+function decaler(s, e){
+  let [i, d = ''] = s.split(',');
+  if(e > 0){ d = d.padEnd(e, '0'); i += d.slice(0, e); d = d.slice(e); }
+  else if(e < 0){ i = i.padStart(-e + 1, '0'); d = i.slice(i.length + e) + d; i = i.slice(0, i.length + e); }
+  i = i.replace(/^0+(?=\d)/, ''); d = d.replace(/0+$/, '');
+  return i + (d ? ',' + d : '');
+}
+const cle = s => { s = String(s).replace(/[\s  ]/g, '').replace('.', ','); if(!/^\d+(,\d*)?$/.test(s)) return null; let [i, d = ''] = s.split(','); i = i.replace(/^0+(?=\d)/, ''); d = d.replace(/0+$/, ''); return i + (d ? ',' + d : ''); };
+function conversion(fams){
+  const F = FAMILLES[choisir(fams)];
+  for(;;){
+    const a = choisir(F.u), b = choisir(F.u);
+    // Au plus 3 rangs d'écart (4 pour les aires et les volumes) : un calcul faisable de tête.
+    const lim = F === FAMILLES.aire || F === FAMILLES.vol ? 4 : 3;
+    if(a[0] === b[0] || Math.abs(a[1] - b[1]) > lim) continue;
+    const v = choisir([String(h(1, 9)), String(h(10, 99)), String(h(100, 999)), `${h(1, 9)},${h(1, 9)}`, `${h(10, 99)},${h(1, 9)}`, `0,${h(1, 9)}${choisir(['', h(1, 9)])}`]);
+    const r = decaler(v, a[1] - b[1]);
+    if(r.replace(',', '').length > 7 || (r.split(',')[1] || '').length > 4) continue;   // pas de nombre trop long pour du calcul de tête
+    return {q: `${Jeu.nb(v)} ${a[0]} = ? ${b[0]}`, r, txt: `${v} ${a[0]} en ${b[0]}`};
+  }
+}
+function temps(){
+  return choisir([
+    () => { const x = h(1, 9); return {q: `${x} h = ? min`, r: String(x * 60)}; },
+    () => { const x = h(1, 5) * 60; return {q: `${x} min = ? h`, r: String(x / 60)}; },
+    () => { const x = h(1, 3), m = choisir([15, 30, 45]); return {q: `${x} h ${m} min = ? min`, r: String(x * 60 + m)}; },
+    () => { const x = h(1, 4); return {q: `${x} min = ? s`, r: String(x * 60)}; },
+    () => { const m = choisir([15, 30, 45, 6, 12]); return {q: `${m} min = ? h (en décimal)`, r: String(m / 60).replace('.', ',')}; }
+  ])();
+}
+const NIVEAUX = [
+  {id: 'long', titre: 'Longueurs', calc: () => conversion(['long'])},
+  {id: 'mc', titre: 'Masses et capacités', calc: () => conversion(['masse', 'cap'])},
+  {id: 'av', titre: 'Aires et volumes', calc: () => conversion(['aire', 'vol'])},
+  {id: 'tps', titre: 'Temps', calc: temps},
+  {id: 'mix', titre: 'Mélange', calc: () => Math.random() < .2 ? temps() : conversion(Object.keys(FAMILLES))}
+];
+const score = Jeu.compteur('Convertis vite', 'conversions justes');
+let niv = NIVEAUX[0], chrono = true, c, fin, minuteur, faits, enCours = false;
+
+zone.innerHTML = `<div id="niv"></div>
+  <div class="niveaux" role="group" aria-label="Mode"><button type="button" id="m1" aria-pressed="true">Une minute</button><button type="button" id="m2" aria-pressed="false">Sans chrono</button></div>
+  <section class="qcard"><div class="chrono" id="temps"></div><div class="calcul" id="calc" aria-live="polite" style="font-size:1.8rem"></div>
+  <div class="ligne-rep" style="justify-content:center"><label class="sr" for="rep">Résultat</label><input id="rep" class="field" inputmode="decimal" autocomplete="off" disabled>
+  <button type="button" class="btn" id="go">C’est parti !</button></div><div id="msg"></div>
+  <p class="hint" style="text-align:center">Rappel : km · hm · dam · <b>m</b> · dm · cm · mm. Aires : 2 rangs par unité ; volumes : 3 rangs.</p></section>`;
+Jeu.niveaux(Jeu.$('niv'), NIVEAUX, niv.id, id => { niv = NIVEAUX.find(x => x.id === id); arreter(); });
+const mode = v => { chrono = v; Jeu.$('m1').setAttribute('aria-pressed', String(v)); Jeu.$('m2').setAttribute('aria-pressed', String(!v)); arreter(); };
+Jeu.$('m1').addEventListener('click', () => mode(true)); Jeu.$('m2').addEventListener('click', () => mode(false));
+function arreter(){
+  clearInterval(minuteur); enCours = false;
+  Jeu.$('rep').disabled = true; Jeu.$('rep').value = ''; Jeu.$('go').hidden = false; Jeu.$('go').textContent = 'C’est parti !';
+  Jeu.$('calc').textContent = ''; Jeu.$('temps').textContent = chrono ? '1:00' : ''; Jeu.message(Jeu.$('msg'), '', '', '');
+}
+function suivant(){ c = niv.calc(); Jeu.$('calc').textContent = c.q; Jeu.$('rep').value = ''; Jeu.$('rep').className = 'field'; }
+function partir(){
+  faits = []; enCours = true;
+  Jeu.$('go').hidden = chrono; Jeu.$('go').textContent = 'J’arrête';
+  Jeu.$('rep').disabled = false; Jeu.$('rep').focus(); Jeu.message(Jeu.$('msg'), '', '', '');
+  suivant();
+  if(chrono){
+    fin = Date.now() + 60000;
+    const tic = () => { const s = Math.max(0, Math.ceil((fin - Date.now()) / 1000)); Jeu.$('temps').textContent = `0:${String(s).padStart(2, '0')}`; if(s === 0) terminer(); };
+    tic(); minuteur = setInterval(tic, 250);
+  }
+}
+function terminer(){
+  clearInterval(minuteur); enCours = false;
+  Jeu.$('rep').disabled = true; Jeu.$('calc').textContent = '';
+  const justes = faits.filter(f => f.ok).length, erreurs = faits.filter(f => !f.ok);
+  Jeu.message(Jeu.$('msg'), justes ? 'ok' : 'info', `${justes} conversion${justes > 1 ? 's' : ''} juste${justes > 1 ? 's' : ''} sur ${faits.length}`,
+    erreurs.length ? 'À revoir : ' + erreurs.slice(0, 8).map(f => `${Jeu.esc(f.q.replace('?', '<b>' + Jeu.nb(f.bonne) + '</b>'))}`).join(' · ') : (faits.length ? 'Aucune erreur, bravo !' : ''));
+  faits.forEach(f => score.partie(f.ok, f.q, f.donne, f.bonne));
+  Jeu.$('go').hidden = false; Jeu.$('go').textContent = 'Rejouer';
+}
+Jeu.$('go').addEventListener('click', () => { if(enCours) terminer(); else partir(); });
+Jeu.$('rep').addEventListener('keydown', e => {
+  if(e.key !== 'Enter' || !enCours) return;
+  e.preventDefault();
+  const v = Jeu.$('rep').value.trim(); if(v === '') return;
+  const ok = cle(v) === cle(c.r);
+  faits.push({q: c.q, donne: v, bonne: c.r, ok});
+  Jeu.$('rep').className = 'field ' + (ok ? 'ok' : 'bad');
+  if(!chrono) Jeu.message(Jeu.$('msg'), ok ? 'ok' : 'bad', ok ? 'Juste !' : c.q.replace('?', Jeu.nb(c.r)), '');
+  setTimeout(() => { if(enCours) suivant(); }, ok ? 150 : (chrono ? 500 : 1200));
+});
+arreter();
+</script>
+</body>
+</html>

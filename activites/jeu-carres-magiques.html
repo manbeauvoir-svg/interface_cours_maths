@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carrés magiques</title>
+<link rel="stylesheet" href="livret/polices/polices.css?v=202611131323">
+<link rel="stylesheet" href="numeration/numeration.css?v=202611131323">
+<link rel="stylesheet" href="jeux/jeux.css?v=202611131323">
+</head>
+<body>
+<div class="wrap" id="wrap"></div>
+<script src="livret/export-resultat.js?v=202611131323"></script>
+<script src="livret/resultat-activite.js?v=202611131323"></script>
+<script src="jeux/jeux.js?v=202611131323"></script>
+<script>
+/* Un carré magique : la somme de chaque ligne, de chaque colonne et des deux diagonales est la même.
+   On part d'un carré connu, on le tourne ou on le retourne, puis on multiplie et on ajoute un même nombre partout :
+   le carré reste magique. */
+const zone = Jeu.page({lettre: '▦', titre: 'Carrés magiques', consigne: 'Place les nombres proposés sous la grille. Chaque <b>ligne</b>, chaque <b>colonne</b> et les deux <b>diagonales</b> doivent avoir la même somme, la <b>somme magique</b>. Astuce : commence par une ligne où il ne manque qu’un nombre.'});
+const MODELES = {
+  3: [[8, 1, 6], [3, 5, 7], [4, 9, 2]],
+  4: [[16, 3, 2, 13], [5, 10, 11, 8], [9, 6, 7, 12], [4, 15, 14, 1]]
+};
+const NIVEAUX = [
+  {id: 'f', titre: 'Facile', n: 3, trous: 3, fois: [1], plus: [0]},
+  {id: 'm', titre: 'Moyen', n: 3, trous: 5, fois: [1, 2, 5, 10], plus: [0, 1, 5, 10, 20]},
+  {id: 'd', titre: 'Difficile', n: 4, trous: 7, fois: [1, 2], plus: [0, 3, 10]}
+];
+const score = Jeu.compteur('Carrés magiques', 'carrés réussis');
+let niv = NIVEAUX[0], sol, cache, somme, finie;
+
+zone.innerHTML = `<div id="niv"></div><div class="plateau"><p class="kicker" style="text-align:center">Somme magique : <span class="n" id="somme"></span></p><div id="g"></div>
+  <p class="kicker" style="text-align:center;margin-top:1rem">Nombres à placer</p><div class="plaques" id="aplacer" aria-live="polite"></div>
+  <div class="actions" style="justify-content:center"><button type="button" class="btn" id="verif">Vérifier</button>
+  <button type="button" class="btn ghost" id="nouv">Nouveau carré</button><button type="button" class="btn ghost" id="voir">Voir la solution</button></div><div id="msg"></div></div>`;
+Jeu.niveaux(Jeu.$('niv'), NIVEAUX, niv.id, id => { niv = NIVEAUX.find(x => x.id === id); nouveau(); });
+
+const lignes = n => [
+  ...[...Array(n).keys()].map(r => [...Array(n).keys()].map(c => [r, c])),
+  ...[...Array(n).keys()].map(c => [...Array(n).keys()].map(r => [r, c])),
+  [...Array(n).keys()].map(i => [i, i]), [...Array(n).keys()].map(i => [i, n - 1 - i])
+];
+// Peut-on retrouver toutes les cases en complétant, ligne après ligne, celles où il ne manque qu'un nombre ?
+function faisable(n, trous){
+  const inconnu = new Set(trous.map(([r, c]) => r + ',' + c));
+  for(let avance = true; avance && inconnu.size;){
+    avance = false;
+    for(const l of lignes(n)){ const m = l.filter(([r, c]) => inconnu.has(r + ',' + c)); if(m.length === 1){ inconnu.delete(m[0].join(',')); avance = true; } }
+  }
+  return !inconnu.size;
+}
+function nouveau(){
+  const n = niv.n;
+  let t = MODELES[n].map(l => l.slice());
+  for(let k = Jeu.hasard(0, 3); k > 0; k--) t = t[0].map((_, c) => t.map(l => l[c]).reverse());   // quart de tour
+  if(Math.random() < .5) t = t.map(l => l.slice().reverse());                                       // miroir
+  const a = Jeu.choisir(niv.fois), b = Jeu.choisir(niv.plus);
+  sol = t.map(l => l.map(v => v * a + b));
+  somme = sol[0].reduce((x, y) => x + y, 0);
+  const cases = [...Array(n * n).keys()].map(k => [Math.floor(k / n), k % n]);
+  do { cache = Jeu.melanger(cases).slice(0, niv.trous); } while(!faisable(n, cache));
+  finie = false;
+  dessiner();
+  Jeu.message(Jeu.$('msg'), '', '', '');
+}
+// Les nombres manquants, rangés du plus petit au plus grand ; ceux déjà écrits dans la grille sont barrés.
+function majPlacer(){
+  const restants = [...document.querySelectorAll('#g input')].map(i => i.value).filter(Boolean);
+  Jeu.$('aplacer').innerHTML = cache.map(([r, c]) => sol[r][c]).sort((a, b) => a - b).map(v => {
+    const k = restants.indexOf(String(v)); if(k >= 0) restants.splice(k, 1);
+    return `<span class="plaque${k >= 0 ? ' pose' : ''}" aria-label="${v}${k >= 0 ? ', déjà placé' : ''}">${v}</span>`;
+  }).join('');
+}
+function dessiner(){
+  const n = niv.n, est = (r, c) => cache.some(([a, b]) => a === r && b === c);
+  Jeu.$('somme').textContent = Jeu.nb(somme);
+  Jeu.$('g').innerHTML = `<div class="grille" style="grid-template-columns:repeat(${n},1fr);--larg:${n * 5}rem" role="grid" aria-label="Carré magique">${sol.map((l, r) => l.map((v, c) =>
+    est(r, c) ? `<div class="c" role="gridcell"><input data-r="${r}" data-c="${c}" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Ligne ${r + 1}, colonne ${c + 1}"></div>`
+              : `<div class="c fixe" role="gridcell">${v}</div>`).join('')).join('')}</div>`;
+  Jeu.$('g').querySelectorAll('input').forEach(i => i.addEventListener('input', () => { i.value = i.value.replace(/\D/g, ''); i.parentElement.classList.remove('ok', 'bad'); majPlacer(); }));
+  majPlacer();
+}
+const valeur = (r, c) => { const i = document.querySelector(`input[data-r="${r}"][data-c="${c}"]`); return i ? (i.value === '' ? null : +i.value) : sol[r][c]; };
+Jeu.$('verif').addEventListener('click', () => {
+  if(finie) return;
+  const n = niv.n;
+  document.querySelectorAll('#g .c').forEach(c => c.classList.remove('ok', 'bad'));
+  if(cache.some(([r, c]) => valeur(r, c) === null)){ Jeu.message(Jeu.$('msg'), '', '', 'Il reste des cases vides.'); return; }
+  const fausses = lignes(n).filter(l => l.reduce((s, [r, c]) => s + valeur(r, c), 0) !== somme);
+  if(fausses.length){
+    fausses.forEach(l => l.forEach(([r, c]) => { const i = document.querySelector(`input[data-r="${r}"][data-c="${c}"]`); if(i) i.parentElement.classList.add('bad'); }));
+    Jeu.message(Jeu.$('msg'), 'bad', 'Pas encore', `${fausses.length} ligne${fausses.length > 1 ? 's' : ''}, colonne${fausses.length > 1 ? 's' : ''} ou diagonale${fausses.length > 1 ? 's' : ''} n’${fausses.length > 1 ? 'ont' : 'a'} pas la somme ${Jeu.nb(somme)}. Les cases concernées sont en rouge.`);
+    return;
+  }
+  finie = true;
+  document.querySelectorAll('#g .c:not(.fixe)').forEach(c => c.classList.add('ok'));
+  Jeu.message(Jeu.$('msg'), 'ok', 'Carré magique réussi !', `Chaque ligne, colonne et diagonale fait ${Jeu.nb(somme)}.`);
+  score.partie(true, `Carré magique ${niv.titre.toLowerCase()} (somme ${somme})`, 'complet', 'complet');
+});
+Jeu.$('voir').addEventListener('click', () => {
+  if(finie) return;
+  Jeu.$('verif').click(); if(finie) return;   // tes réponses étaient déjà justes : c'est gagné
+  finie = true;
+  document.querySelectorAll('#g input').forEach(i => { const v = sol[+i.dataset.r][+i.dataset.c]; if(+i.value !== v || i.value === ''){ i.value = v; i.parentElement.classList.add('revele'); } i.readOnly = true; });
+  Jeu.message(Jeu.$('msg'), 'info', 'Voici la solution', 'Les nombres sur fond clair ont été complétés. Pour trouver une case, on prend une ligne où il ne manque qu’elle : on fait la somme magique moins les autres nombres.');
+  score.partie(false, `Carré magique ${niv.titre.toLowerCase()} (somme ${somme})`, 'solution affichée', 'complet');
+});
+Jeu.$('nouv').addEventListener('click', nouveau);
+nouveau();
+</script>
+</body>
+</html>

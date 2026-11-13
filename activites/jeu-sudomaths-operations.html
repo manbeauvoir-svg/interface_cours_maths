@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sudomaths des opérations</title>
+<link rel="stylesheet" href="livret/polices/polices.css?v=202611131323">
+<link rel="stylesheet" href="numeration/numeration.css?v=202611131323">
+<link rel="stylesheet" href="jeux/jeux.css?v=202611131323">
+</head>
+<body>
+<div class="wrap" id="wrap"></div>
+<script src="livret/export-resultat.js?v=202611131323"></script>
+<script src="livret/resultat-activite.js?v=202611131323"></script>
+<script src="jeux/jeux.js?v=202611131323"></script>
+<script>
+/* Grille à zones : chaque ligne et chaque colonne contient une seule fois chaque chiffre,
+   et les chiffres de chaque zone encadrée donnent le résultat indiqué avec l'opération indiquée. */
+const zone = Jeu.page({lettre: '÷', titre: 'Sudomaths des opérations', consigne: 'Chaque <b>ligne</b> et chaque <b>colonne</b> contient une seule fois chaque chiffre. Dans chaque zone encadrée, les chiffres donnent le résultat écrit en haut, avec l’opération indiquée. Par exemple, <b>6×</b> sur deux cases : 2 et 3, ou 1 et 6. Pour <b>−</b> et <b>÷</b>, on part du plus grand chiffre.'});
+const NIVEAUX = [{id: '4', titre: '4 × 4', n: 4}, {id: '5', titre: '5 × 5', n: 5}, {id: '6', titre: '6 × 6', n: 6}];
+const score = Jeu.compteur('Sudomaths des opérations', 'grilles réussies');
+let niv = NIVEAUX[0], sol, cages, caseCage, finie;
+
+zone.innerHTML = `<div id="niv"></div><div class="plateau"><div id="g"></div><div class="actions" style="justify-content:center">
+  <button type="button" class="btn" id="verif">Vérifier</button>
+  <button type="button" class="btn ghost" id="nouv">Nouvelle grille</button>
+  <button type="button" class="btn ghost" id="voir">Voir la solution</button></div><div id="msg"></div></div>`;
+Jeu.niveaux(Jeu.$('niv'), NIVEAUX, niv.id, id => { niv = NIVEAUX.find(x => x.id === id); nouvelle(); });
+
+function carreLatin(n){
+  const l = Jeu.melanger([...Array(n).keys()]), c = Jeu.melanger([...Array(n).keys()]), v = Jeu.melanger([...Array(n).keys()].map(x => x + 1));
+  return l.map(r => c.map(k => v[(r + k) % n]));
+}
+// Une zone est juste si ses chiffres donnent le résultat.
+function zoneJuste(z, vals){
+  if(z.op === '') return vals[0] === z.res;
+  if(z.op === '+') return vals.reduce((a, b) => a + b, 0) === z.res;
+  if(z.op === '×') return vals.reduce((a, b) => a * b, 1) === z.res;
+  const [a, b] = [Math.max(...vals), Math.min(...vals)];
+  return z.op === '−' ? a - b === z.res : b * z.res === a;
+}
+function decouper(n){
+  const id = Array.from({length: n}, () => Array(n).fill(-1)), zs = [];
+  for(const k of Jeu.melanger([...Array(n * n).keys()])){
+    let r = Math.floor(k / n), c = k % n; if(id[r][c] >= 0) continue;
+    const taille = Jeu.choisir([1, 2, 2, 2, 2, 3, 3, 3]);
+    const z = {cases: [[r, c]]}; id[r][c] = zs.length;
+    while(z.cases.length < taille){
+      const voisins = z.cases.flatMap(([a, b]) => [[a - 1, b], [a + 1, b], [a, b - 1], [a, b + 1]]).filter(([a, b]) => a >= 0 && b >= 0 && a < n && b < n && id[a][b] < 0);
+      if(!voisins.length) break;
+      const [a, b] = Jeu.choisir(voisins); id[a][b] = zs.length; z.cases.push([a, b]);
+    }
+    zs.push(z);
+  }
+  return {id, zs};
+}
+function operation(z){
+  const v = z.cases.map(([r, c]) => sol[r][c]);
+  if(v.length === 1){ z.op = ''; z.res = v[0]; return; }
+  const somme = v.reduce((a, b) => a + b, 0), produit = v.reduce((a, b) => a * b, 1);
+  const choix = [{op: '+', res: somme}];
+  if(produit <= 120) choix.push({op: '×', res: produit});
+  if(v.length === 2){
+    const [a, b] = [Math.max(...v), Math.min(...v)];
+    choix.push({op: '−', res: a - b}, {op: '−', res: a - b});
+    if(a % b === 0 && b > 1) choix.push({op: '÷', res: a / b}, {op: '÷', res: a / b});
+  }
+  Object.assign(z, Jeu.choisir(choix));
+}
+function nbSolutions(n, max = 2){
+  const t = Array.from({length: n}, () => Array(n).fill(0)), ordre = cages.flatMap(z => z.cases);
+  let compte = 0;
+  (function cherche(k){
+    if(compte >= max) return;
+    if(k === ordre.length){ compte++; return; }
+    const [r, c] = ordre[k], z = cages[caseCage[r][c]];
+    for(let v = 1; v <= n; v++){
+      let libre = true;
+      for(let i = 0; i < n; i++) if(t[r][i] === v || t[i][c] === v){ libre = false; break; }
+      if(!libre) continue;
+      t[r][c] = v;
+      const vals = z.cases.map(([a, b]) => t[a][b]);
+      const plein = vals.every(Boolean);
+      const ok = plein ? zoneJuste(z, vals)
+        : z.op === '+' ? vals.reduce((a, b) => a + b, 0) < z.res
+        : z.op === '×' ? z.res % vals.filter(Boolean).reduce((a, b) => a * b, 1) === 0 : true;
+      if(ok) cherche(k + 1);
+      t[r][c] = 0;
+      if(compte >= max) return;
+    }
+  })(0);
+  return compte;
+}
+function nouvelle(){
+  const n = niv.n;
+  for(let essai = 0; essai < 40; essai++){
+    sol = carreLatin(n);
+    const d = decouper(n); cages = d.zs; caseCage = d.id;
+    cages.forEach(operation);
+    if(nbSolutions(n) === 1) break;   // sinon on recommence ; la vérification suit de toute façon les règles
+  }
+  finie = false;
+  dessiner();
+  Jeu.message(Jeu.$('msg'), '', '', '');
+}
+function dessiner(){
+  const n = niv.n, g = Jeu.$('g');
+  const tete = new Map(cages.map(z => { const [r, c] = z.cases.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1])[0]; return [r + ',' + c, z]; }));
+  g.innerHTML = `<div class="grille cages" style="grid-template-columns:repeat(${n},1fr);--larg:${n * 4}rem" role="grid" aria-label="Grille à zones de ${n} sur ${n}">${sol.map((l, r) => l.map((_, c) => {
+    const z = cages[caseCage[r][c]], t = tete.get(r + ',' + c);
+    const cls = (r > 0 && caseCage[r - 1][c] !== caseCage[r][c] ? ' ct' : '') + (c > 0 && caseCage[r][c - 1] !== caseCage[r][c] ? ' cl' : '');
+    const etiq = t ? `<span class="cage">${t.res}${t.op}</span>` : '';
+    const nom = z.op ? `zone ${z.res}${z.op === '−' ? ' moins' : z.op === '÷' ? ' divisé' : z.op === '+' ? ' plus' : ' fois'}` : `case ${z.res}`;
+    return `<div class="c${cls}" role="gridcell">${etiq}<input data-r="${r}" data-c="${c}" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Ligne ${r + 1}, colonne ${c + 1}, ${nom}"></div>`;
+  }).join('')).join('')}</div>`;
+  g.querySelectorAll('input').forEach(i => {
+    i.addEventListener('input', () => { i.value = i.value.replace(new RegExp(`[^1-${n}]`, 'g'), '').slice(-1); i.parentElement.classList.remove('bad', 'ok'); });
+    i.addEventListener('keydown', e => {
+      const d = {ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1]}[e.key]; if(!d) return;
+      e.preventDefault(); const x = document.querySelector(`input[data-r="${+i.dataset.r + d[0]}"][data-c="${+i.dataset.c + d[1]}"]`); if(x) x.focus();
+    });
+  });
+}
+const cellule = (r, c) => document.querySelector(`input[data-r="${r}"][data-c="${c}"]`);
+Jeu.$('verif').addEventListener('click', () => {
+  if(finie) return;
+  const n = niv.n, t = sol.map((l, r) => l.map((_, c) => +(cellule(r, c).value || 0)));
+  document.querySelectorAll('#g .c').forEach(c => c.classList.remove('bad', 'ok'));
+  let vides = 0, doublons = 0, zonesFausses = 0;
+  for(let r = 0; r < n; r++) for(let c = 0; c < n; c++){
+    const v = t[r][c]; if(!v){ vides++; continue; }
+    for(let k = 0; k < n; k++) if((k !== c && t[r][k] === v) || (k !== r && t[k][c] === v)){ cellule(r, c).parentElement.classList.add('bad'); doublons++; break; }
+  }
+  cages.forEach(z => { const v = z.cases.map(([r, c]) => t[r][c]); if(v.every(Boolean) && !zoneJuste(z, v)){ zonesFausses++; z.cases.forEach(([r, c]) => cellule(r, c).parentElement.classList.add('bad')); } });
+  if(doublons || zonesFausses) Jeu.message(Jeu.$('msg'), 'bad', 'Pas encore', [doublons ? 'un chiffre est en double dans une ligne ou une colonne' : '', zonesFausses ? `${zonesFausses} zone${zonesFausses > 1 ? 's' : ''} ne donne${zonesFausses > 1 ? 'nt' : ''} pas le bon résultat` : ''].filter(Boolean).join(' ; ') + '. Regarde les cases en rouge.');
+  else if(vides) Jeu.message(Jeu.$('msg'), '', '', `Pas d’erreur pour l’instant. Il reste ${vides} case${vides > 1 ? 's' : ''} à remplir.`);
+  else { finie = true; document.querySelectorAll('#g .c').forEach(c => c.classList.add('ok'));
+    Jeu.message(Jeu.$('msg'), 'ok', 'Grille réussie, bravo !', 'Choisis une nouvelle grille ou passe au niveau suivant.');
+    score.partie(true, `Sudomaths des opérations ${niv.titre}`, 'grille complète', 'grille complète'); }
+});
+Jeu.$('voir').addEventListener('click', () => {
+  if(finie) return;
+  Jeu.$('verif').click(); if(finie) return;   // tes réponses étaient déjà justes : c'est gagné
+  finie = true;
+  document.querySelectorAll('#g input').forEach(i => { const v = sol[+i.dataset.r][+i.dataset.c]; if(+i.value !== v){ i.value = v; i.parentElement.classList.add('revele'); } i.readOnly = true; });
+  Jeu.message(Jeu.$('msg'), 'info', 'Voici une solution', 'Les chiffres sur fond clair ont été complétés ou corrigés.');
+  score.partie(false, `Sudomaths des opérations ${niv.titre}`, 'solution affichée', 'grille complète');
+});
+Jeu.$('nouv').addEventListener('click', nouvelle);
+nouvelle();
+</script>
+</body>
+</html>

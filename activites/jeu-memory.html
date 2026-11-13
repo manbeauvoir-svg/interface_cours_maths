@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory des équivalences</title>
+<link rel="stylesheet" href="livret/polices/polices.css?v=202611131323">
+<link rel="stylesheet" href="numeration/numeration.css?v=202611131323">
+<link rel="stylesheet" href="jeux/jeux.css?v=202611131323">
+<style>
+.memo{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;max-width:34rem;margin:0 auto}
+.memo button{aspect-ratio:1;min-height:4.2rem;border:2px solid var(--line);border-radius:.7rem;background:var(--accent);color:var(--accent-ink);font:700 clamp(.95rem,4vw,1.3rem) var(--f-num);cursor:pointer;padding:.2rem;display:grid;place-items:center;text-align:center;line-height:1.15}
+.memo button.vu{background:var(--surface);color:var(--ink);border-color:var(--accent)}
+.memo button.paire{background:var(--ok-soft);color:var(--ok);border-color:var(--ok);cursor:default}
+.memo button.rate{background:var(--bad-soft);color:var(--ink);border-color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap"></div>
+<script src="livret/export-resultat.js?v=202611131323"></script>
+<script src="livret/resultat-activite.js?v=202611131323"></script>
+<script src="jeux/jeux.js?v=202611131323"></script>
+<script>
+/* Retrouver les paires de cartes qui ont la même valeur, écrite de deux façons.
+   Pour ajouter une paire, copiez une ligne dans la bonne liste : ['première écriture', 'deuxième écriture']. */
+// Le 3e élément est la valeur : deux paires de même valeur ne sont jamais dans la même partie.
+const PAIRES = {
+  fractions: ['Fractions et décimaux', [['{1/2}', '0,5', .5], ['{1/4}', '0,25', .25], ['{3/4}', '0,75', .75], ['{1/5}', '0,2', .2], ['{1/10}', '0,1', .1], ['{2/5}', '0,4', .4], ['{3/10}', '0,3', .3], ['{1/8}', '0,125', .125], ['{3/2}', '1,5', 1.5], ['{7/10}', '0,7', .7]]],
+  pourcent: ['Pourcentages', [['50 %', '{1/2}', .5], ['25 %', '{1/4}', .25], ['75 %', '0,75', .75], ['10 %', '0,1', .1], ['20 %', '{1/5}', .2], ['5 %', '0,05', .05], ['+ 20 %', '× 1,2', 'h20'], ['− 30 %', '× 0,7', 'b30'], ['200 %', 'le double', 2], ['1 %', '{1/100}', .01]]],
+  temps: ['Durées', [['1 h 30', '1,5 h', 't90'], ['15 min', '0,25 h', 't15'], ['45 min', '0,75 h', 't45'], ['1 h 12', '1,2 h', 't72'], ['30 min', '0,5 h', 't30'], ['2 h', '120 min', 't120'], ['1 jour', '24 h', 't1440'], ['3 600 s', '1 h', 't60'], ['1 semaine', '7 jours', 't10080'], ['6 min', '0,1 h', 't6']]],
+  mesures: ['Mesures', [['1 l', '1 dm³', 'l1'], ['1 m', '100 cm', 'm1'], ['1 kg', '1 000 g', 'kg1'], ['1 m²', '10 000 cm²', 'a1'], ['1 ha', '10 000 m²', 'ha1'], ['1 t', '1 000 kg', 't1'], ['1 cl', '10 ml', 'cl1'], ['1 km', '1 000 m', 'km1'], ['1 ml', '1 cm³', 'ml1'], ['1 m³', '1 000 l', 'v1']]]
+};
+const zone = Jeu.page({lettre: '⧉', titre: 'Memory des équivalences', consigne: 'Retourne deux cartes. Si elles ont la <b>même valeur</b> (par exemple ½ et 0,5), elles restent visibles. Trouve toutes les paires en un minimum de coups.'});
+const NIVEAUX = [...Object.entries(PAIRES).map(([id, [titre]]) => ({id, titre})), {id: 'mix', titre: 'Mélange'}];
+const score = Jeu.compteur('Memory des équivalences', 'grilles terminées');
+const fr = s => Jeu.esc(s).replace(/\{(\d+)\/(\d+)\}/g, '<span class="fr"><i>$1</i><i>$2</i></span>');
+let niv = 'fractions', cartes, ouvertes, coups, trouvees, bloque;
+
+zone.innerHTML = `<div id="niv"></div><div class="plateau"><div class="runbar"><span id="coups"></span><span id="paires"></span></div>
+  <div class="memo" id="memo"></div><div id="msg"></div>
+  <div class="actions" style="justify-content:center"><button type="button" class="btn ghost" id="nouv">Nouvelle partie</button></div></div>`;
+Jeu.niveaux(Jeu.$('niv'), NIVEAUX, niv, id => { niv = id; nouvelle(); });
+function nouvelle(){
+  const source = niv === 'mix' ? Object.values(PAIRES).flatMap(([, l]) => l) : PAIRES[niv][1];
+  const vues = new Set(), choix = [];
+  for(const p of Jeu.melanger(source)){ if(choix.length < 8 && !vues.has(p[2])){ vues.add(p[2]); choix.push(p); } }
+  cartes = Jeu.melanger(choix.flatMap((p, i) => [{paire: i, txt: p[0]}, {paire: i, txt: p[1]}]));
+  ouvertes = []; coups = 0; trouvees = 0; bloque = false;
+  Jeu.$('memo').innerHTML = cartes.map((c, i) => `<button type="button" data-i="${i}" aria-label="Carte ${i + 1}, face cachée">?</button>`).join('');
+  Jeu.$('memo').querySelectorAll('button').forEach(b => b.addEventListener('click', () => retourner(+b.dataset.i)));
+  maj(); Jeu.message(Jeu.$('msg'), '', '', '');
+}
+function maj(){ Jeu.$('coups').textContent = `${coups} coup${coups > 1 ? 's' : ''}`; Jeu.$('paires').textContent = `${trouvees} / 8 paires`; }
+const bouton = i => Jeu.$('memo').querySelector(`[data-i="${i}"]`);
+function montrer(i, oui){ const b = bouton(i); b.innerHTML = oui ? fr(cartes[i].txt) : '?'; b.classList.toggle('vu', oui); b.setAttribute('aria-label', oui ? cartes[i].txt.replace(/[{}]/g, '') : `Carte ${i + 1}, face cachée`); }
+function retourner(i){
+  if(bloque || cartes[i].ok || ouvertes.includes(i)) return;
+  montrer(i, true); ouvertes.push(i);
+  if(ouvertes.length < 2) return;
+  coups++;
+  const [a, b] = ouvertes;
+  if(cartes[a].paire === cartes[b].paire){
+    [a, b].forEach(k => { cartes[k].ok = true; bouton(k).classList.add('paire'); bouton(k).classList.remove('vu'); });
+    ouvertes = []; trouvees++; maj();
+    if(trouvees === 8){
+      Jeu.message(Jeu.$('msg'), 'ok', 'Toutes les paires sont trouvées !', `En ${coups} coups. ${coups <= 12 ? 'Excellente mémoire !' : 'Rejoue pour faire moins de coups.'}`);
+      score.partie(true, `Memory ${NIVEAUX.find(n => n.id === niv).titre.toLowerCase()}`, `${coups} coups`, '8 paires');
+    }
+  } else {
+    bloque = true; maj();
+    [a, b].forEach(k => bouton(k).classList.add('rate'));
+    setTimeout(() => { [a, b].forEach(k => { bouton(k).classList.remove('rate'); montrer(k, false); }); ouvertes = []; bloque = false; }, 1100);
+  }
+}
+Jeu.$('nouv').addEventListener('click', nouvelle);
+nouvelle();
+</script>
+</body>
+</html>

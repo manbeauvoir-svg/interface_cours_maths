@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pyramides de nombres</title>
+<link rel="stylesheet" href="livret/polices/polices.css?v=202611131323">
+<link rel="stylesheet" href="numeration/numeration.css?v=202611131323">
+<link rel="stylesheet" href="jeux/jeux.css?v=202611131323">
+</head>
+<body>
+<div class="wrap" id="wrap"></div>
+<script src="livret/export-resultat.js?v=202611131323"></script>
+<script src="livret/resultat-activite.js?v=202611131323"></script>
+<script src="jeux/jeux.js?v=202611131323"></script>
+<script>
+/* Chaque brique est la somme des deux briques posées juste en dessous.
+   Les briques cachées sont choisies pour qu'on puisse toujours toutes les retrouver. */
+const zone = Jeu.page({lettre: '△', titre: 'Pyramides de nombres', consigne: 'Chaque brique est égale à la <b>somme des deux briques</b> juste en dessous. Complète la pyramide. Quand une brique du bas manque, il faut faire une <b>soustraction</b>.'});
+const NIVEAUX = [
+  {id: 'f', titre: 'Facile', n: 3, max: 10, bas: 0, trous: 3},
+  {id: 'm', titre: 'Moyen', n: 4, max: 15, bas: 1, trous: 6},
+  {id: 'd', titre: 'Difficile', n: 5, max: 25, bas: 2, trous: 10}
+];
+const score = Jeu.compteur('Pyramides de nombres', 'pyramides réussies');
+let niv = NIVEAUX[0], p, cache, finie;   // p[0] = la rangée du bas
+
+zone.innerHTML = `<div id="niv"></div><div class="plateau"><div id="g"></div>
+  <div class="actions" style="justify-content:center"><button type="button" class="btn" id="verif">Vérifier</button>
+  <button type="button" class="btn ghost" id="nouv">Nouvelle pyramide</button><button type="button" class="btn ghost" id="voir">Voir la solution</button></div><div id="msg"></div></div>`;
+Jeu.niveaux(Jeu.$('niv'), NIVEAUX, niv.id, id => { niv = NIVEAUX.find(x => x.id === id); nouvelle(); });
+
+const cle = (r, i) => r + ',' + i;
+function faisable(n, inconnu){
+  inconnu = new Set(inconnu);
+  for(let avance = true; avance && inconnu.size;){
+    avance = false;
+    for(let r = 1; r < n; r++) for(let i = 0; i < n - r; i++){
+      const trio = [cle(r, i), cle(r - 1, i), cle(r - 1, i + 1)], m = trio.filter(k => inconnu.has(k));
+      if(m.length === 1){ inconnu.delete(m[0]); avance = true; }
+    }
+  }
+  return !inconnu.size;
+}
+function nouvelle(){
+  const n = niv.n;
+  p = [Array.from({length: n}, () => Jeu.hasard(1, niv.max))];
+  for(let r = 1; r < n; r++) p.push(p[r - 1].slice(1).map((v, i) => p[r - 1][i] + v));
+  const haut = [], bas = [];
+  for(let r = 0; r < n; r++) for(let i = 0; i < n - r; i++) (r ? haut : bas).push(cle(r, i));
+  do { cache = [...Jeu.melanger(bas).slice(0, niv.bas), ...Jeu.melanger(haut).slice(0, niv.trous - niv.bas)]; } while(!faisable(n, cache));
+  finie = false;
+  dessiner();
+  Jeu.message(Jeu.$('msg'), '', '', '');
+}
+function dessiner(){
+  const n = niv.n;
+  let html = '<div class="pyr" role="group" aria-label="Pyramide">';
+  for(let r = n - 1; r >= 0; r--){
+    html += '<div class="rang">' + p[r].map((v, i) => cache.includes(cle(r, i))
+      ? `<div class="b"><input data-k="${cle(r, i)}" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="Rangée ${n - r} en partant du haut, brique ${i + 1}"></div>`
+      : `<div class="b">${v}</div>`).join('') + '</div>';
+  }
+  Jeu.$('g').innerHTML = html + '</div>';
+  Jeu.$('g').querySelectorAll('input').forEach(i => i.addEventListener('input', () => { i.value = i.value.replace(/\D/g, ''); i.parentElement.classList.remove('ok', 'bad'); }));
+}
+Jeu.$('verif').addEventListener('click', () => {
+  if(finie) return;
+  const ins = [...document.querySelectorAll('#g input')];
+  if(ins.some(i => i.value === '')){ Jeu.message(Jeu.$('msg'), '', '', 'Il reste des briques vides.'); return; }
+  // La règle se vérifie avec les nombres écrits ; une pyramide n'a qu'une seule solution ici.
+  let fautes = 0;
+  ins.forEach(i => { const [r, k] = i.dataset.k.split(',').map(Number), ok = +i.value === p[r][k]; i.parentElement.classList.add(ok ? 'ok' : 'bad'); if(!ok) fautes++; });
+  if(fautes){ Jeu.message(Jeu.$('msg'), 'bad', `${fautes} brique${fautes > 1 ? 's' : ''} à corriger`, 'Vérifie chaque brique : elle doit être la somme des deux briques juste en dessous.'); return; }
+  finie = true;
+  Jeu.message(Jeu.$('msg'), 'ok', 'Pyramide réussie !', `Le sommet vaut ${Jeu.nb(p[niv.n - 1][0])}.`);
+  score.partie(true, `Pyramide ${niv.titre.toLowerCase()} (sommet ${p[niv.n - 1][0]})`, 'complète', 'complète');
+});
+Jeu.$('voir').addEventListener('click', () => {
+  if(finie) return;
+  Jeu.$('verif').click(); if(finie) return;   // tes réponses étaient déjà justes : c'est gagné
+  finie = true;
+  document.querySelectorAll('#g input').forEach(i => { const [r, k] = i.dataset.k.split(',').map(Number); if(+i.value !== p[r][k] || i.value === ''){ i.value = p[r][k]; i.parentElement.classList.add('revele'); } i.readOnly = true; });
+  Jeu.message(Jeu.$('msg'), 'info', 'Voici la solution', 'Les briques sur fond clair ont été complétées. Une brique du haut : on additionne les deux du dessous. Une brique du bas : on soustrait sa voisine à la brique du dessus.');
+  score.partie(false, `Pyramide ${niv.titre.toLowerCase()} (sommet ${p[niv.n - 1][0]})`, 'solution affichée', 'complète');
+});
+Jeu.$('nouv').addEventListener('click', nouvelle);
+nouvelle();
+</script>
+</body>
+</html>

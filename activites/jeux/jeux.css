@@ -1,0 +1,53 @@
+/* Les grilles et les éléments propres aux jeux. Couleurs et boutons : numeration.css. */
+.niveaux{display:flex;flex-wrap:wrap;gap:.35rem;background:var(--line);padding:.25rem;border-radius:.7rem;margin:0 0 1rem}
+.niveaux button{flex:1 1 6rem;min-height:2.75rem;border:0;border-radius:.5rem;background:transparent;color:var(--muted);font:700 1rem var(--f-body);cursor:pointer}
+.niveaux button[aria-pressed="true"]{background:var(--surface);color:var(--ink)}
+.plateau{background:var(--surface);border:1px solid var(--line);border-radius:.75rem;padding:1.1rem;margin-bottom:1rem}
+.centre{display:flex;flex-direction:column;align-items:center}
+
+/* grilles de type sudoku */
+.grille{display:grid;gap:0;border:3px solid var(--ink);border-radius:.3rem;width:min(100%,var(--larg,26rem));margin:0 auto;background:var(--ink)}
+.grille .c{position:relative;aspect-ratio:1;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;min-width:0}
+.grille .c input{width:100%;height:100%;border:0;background:transparent;text-align:center;font:600 clamp(1rem,5vw,1.6rem) var(--f-num);color:var(--accent);padding:0;caret-color:var(--accent)}
+.grille .c input:focus{outline:3px solid var(--accent);outline-offset:-3px;background:var(--accent-soft)}
+.grille .c.fixe{font:700 clamp(1rem,5vw,1.6rem) var(--f-num);color:var(--ink);background:var(--bg)}
+.grille .c.bad{background:var(--bad-soft)} .grille .c.bad input{color:var(--bad)}
+.grille .c.ok{background:var(--ok-soft)}
+.grille .c.br{border-right:3px solid var(--ink)} .grille .c.bb{border-bottom:3px solid var(--ink)}
+.grille .c .cage{position:absolute;left:.2rem;top:.05rem;font:700 clamp(.6rem,2.4vw,.8rem) var(--f-body);color:var(--ink);pointer-events:none;white-space:nowrap}
+.grille .c.ct{border-top:3px solid var(--ink)} .grille .c.cl{border-left:3px solid var(--ink)}
+.grille.cages .c input{padding-top:.6rem}
+
+/* pyramide */
+.pyr{display:flex;flex-direction:column;align-items:center;gap:.3rem;margin:.5rem auto}
+.pyr .rang{display:flex;gap:.3rem}
+.pyr .b{width:clamp(2.6rem,12vw,4rem);height:2.9rem;border:2px solid var(--line);border-radius:.4rem;display:grid;place-items:center;background:var(--bg);font:700 1.1rem var(--f-num)}
+.pyr .b input{width:100%;height:100%;border:0;background:var(--surface);border-radius:.3rem;text-align:center;font:600 1.1rem var(--f-num);color:var(--accent)}
+.pyr .b.ok{border-color:var(--ok);background:var(--ok-soft)} .pyr .b.bad{border-color:var(--bad);background:var(--bad-soft)}
+
+/* nombres à choisir (cible) */
+.plaques{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin:.8rem 0}
+.plaque{min-width:3.6rem;min-height:3.4rem;border:2px solid var(--line);border-radius:.6rem;background:var(--surface);color:var(--ink);font:700 1.35rem var(--f-num);cursor:pointer;padding:.2rem .7rem}
+.plaque[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.plaque.nouv{border-style:dashed}
+.ops{display:flex;gap:.5rem;justify-content:center;margin:.4rem 0}
+.ops button{min-width:3.4rem;min-height:3.2rem;border:2px solid var(--accent);border-radius:.6rem;background:var(--surface);color:var(--accent);font:700 1.5rem var(--f-num);cursor:pointer}
+.ops button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.cible{font:700 2.6rem/1 var(--f-num);color:var(--accent);text-align:center;margin:.3rem 0}
+.etapes{font-family:var(--f-num);color:var(--muted);text-align:center;min-height:1.5rem}
+
+/* suites, énigmes, calcul éclair */
+.suite{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:center;margin:.6rem 0 1rem;font:700 1.5rem var(--f-num)}
+.suite span{background:var(--accent-soft);color:var(--accent);padding:.3rem .7rem;border-radius:.4rem}
+.suite .trou{background:transparent;border:2px dashed var(--accent)}
+.ligne-rep{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.ligne-rep .field{width:9rem}
+.chrono{font:700 2rem var(--f-num);text-align:center;color:var(--accent)}
+.calcul{font:700 2.2rem var(--f-num);text-align:center;margin:.5rem 0 1rem}
+
+/* « Voir la solution » : les cases complétées sont mises en évidence, sans couleur d'erreur. */
+.grille .c.revele{background:var(--accent-soft)} .grille .c.revele input{color:var(--ink)}
+.pyr .b.revele{border-color:var(--accent);background:var(--accent-soft)} .pyr .b.revele input{background:var(--accent-soft);color:var(--ink)}
+.fb.info{background:var(--accent-soft);border-color:var(--accent)} .fb.info strong{color:var(--accent)}
+span.plaque{display:inline-grid;place-items:center;cursor:default}
+span.plaque.pose{opacity:.35;text-decoration:line-through}

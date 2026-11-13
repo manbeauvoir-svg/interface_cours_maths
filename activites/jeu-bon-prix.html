@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le bon prix</title>
+<link rel="stylesheet" href="livret/polices/polices.css?v=202611131323">
+<link rel="stylesheet" href="numeration/numeration.css?v=202611131323">
+<link rel="stylesheet" href="jeux/jeux.css?v=202611131323">
+<style>
+.choix-prix{display:grid;gap:.5rem;margin:.6rem 0}
+.choix-prix button{min-height:3.4rem;border:2px solid var(--line);border-radius:.7rem;background:var(--surface);color:var(--ink);font:700 1.15rem var(--f-body);cursor:pointer;text-align:left;padding:.6rem .9rem}
+.choix-prix button:hover{border-color:var(--accent)} .choix-prix button.ok{border-color:var(--ok);background:var(--ok-soft)} .choix-prix button.bad{border-color:var(--bad);background:var(--bad-soft)}
+.etiquette{display:inline-block;background:var(--accent);color:var(--accent-ink);font:700 1.3rem var(--f-num);padding:.2rem .7rem;border-radius:.4rem;transform:rotate(-2deg)}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap"></div>
+<script src="livret/export-resultat.js?v=202611131323"></script>
+<script src="livret/resultat-activite.js?v=202611131323"></script>
+<script src="jeux/jeux.js?v=202611131323"></script>
+<script>
+/* Soldes, prix au kilo, promotions : trouver le bon prix ou la meilleure affaire. Une partie compte 10 achats.
+   Les mauvaises réponses proposées sont les erreurs les plus fréquentes (retirer le nombre au lieu du pourcentage…). */
+const zone = Jeu.page({lettre: '€', titre: 'Le bon prix', consigne: 'Tu fais tes courses : trouve le <b>bon prix</b> ou la <b>meilleure affaire</b>. Utilise un brouillon si besoin. Une partie compte 10 achats.'});
+const {hasard: h, choisir} = Jeu;
+const c2 = x => Math.round(x * 100) / 100;
+const eur = x => Jeu.nb(c2(x).toFixed(2).replace('.', ',')) + ' €';
+const ARTICLES = ['un manteau', 'des baskets', 'un jean', 'un sac', 'une lampe', 'une veste', 'un micro-ondes', 'une montre', 'une valise', 'un casque audio'];
+const PRODUITS = [['Du café', 'g', 'kg', 1000], ['Du riz', 'g', 'kg', 1000], ['Du jus d’orange', 'cl', 'l', 100], ['De la lessive', 'l', 'l', 1], ['De l’huile', 'cl', 'l', 100], ['Du fromage râpé', 'g', 'kg', 1000], ['Du shampooing', 'ml', 'l', 1000], ['Du chocolat', 'g', 'kg', 1000]];
+// Une question : l'énoncé, les propositions (la première est la bonne), l'explication.
+function solde(){
+  const a = choisir(ARTICLES), t = choisir([10, 20, 25, 30, 50]);
+  const prix = h(2, 18) * 5 + (Math.random() < .5 ? 0 : 4.99);
+  const bon = prix * (1 - t / 100);
+  return {q: `Soldes : ${a} affiché <span class="etiquette">${eur(prix)}</span>, avec une remise de <b>− ${t} %</b>. Combien paies-tu ?`,
+    o: [eur(bon), eur(Math.max(1, prix - t)), eur(prix * t / 100)], why: `${eur(prix)} × ${Jeu.nb(String(1 - t / 100).replace('.', ','))} = ${eur(bon)}. La remise est de ${eur(prix * t / 100)}.`};
+}
+function hausse(){
+  const p = h(4, 40) * 10, t = choisir([2, 3, 5, 10]);
+  return {q: `Ton abonnement de <span class="etiquette">${eur(p)}</span> par an augmente de <b>${t} %</b>. Combien vas-tu payer ?`,
+    o: [eur(p * (1 + t / 100)), eur(p + t), eur(p * t / 100)], why: `${eur(p)} × ${Jeu.nb(String(1 + t / 100).replace('.', ','))} = ${eur(p * (1 + t / 100))}.`};
+}
+function auKilo(){
+  const [nom, u, U, f] = choisir(PRODUITS);
+  // Trois formats ; on vérifie qu'un seul est nettement le moins cher.
+  for(;;){
+    const formats = Jeu.melanger(u === 'g' ? [250, 500, 750, 1000] : u === 'cl' ? [25, 50, 75, 100, 150] : u === 'ml' ? [250, 400, 500, 750] : [1, 1.5, 2, 3]).slice(0, 3)
+      .map(q => { const unit = h(150, 900) / 100; return {q, prix: c2(unit * q / f), }; })
+      .map(x => ({...x, unit: x.prix / x.q * f}));
+    const tri = formats.slice().sort((a, b) => a.unit - b.unit);
+    if(tri[1].unit / tri[0].unit < 1.04) continue;
+    const lib = x => `${Jeu.nb(String(x.q).replace('.', ','))} ${u} à ${eur(x.prix)}`;
+    return {q: `${nom} en trois formats. Lequel est le <b>moins cher</b> au ${U === 'kg' ? 'kilo' : 'litre'} ?`,
+      o: [lib(tri[0]), lib(tri[1]), lib(tri[2])], why: tri.map(x => `${lib(x)} → ${eur(x.unit)} le ${U}`).join(' · ')};
+  }
+}
+function promo(){
+  const p = h(2, 9) + choisir([0, .5]);
+  const trois = p * 2 / 3, moitie = p * .75, remise = p * (1 - .3);
+  const offres = [['« 3 pour le prix de 2 »', trois], ['« Le 2e à − 50 % »', moitie], ['« − 30 % sur chaque article »', remise]].sort((a, b) => a[1] - b[1]);
+  return {q: `Un produit coûte <span class="etiquette">${eur(p)}</span>. Tu en as besoin de plusieurs. Quelle promotion fait payer <b>le moins cher par article</b> ?`,
+    o: offres.map(x => x[0]), why: offres.map(x => `${x[0]} : ${eur(x[1])} l’article`).join(' · ') + '. « 3 pour 2 », c’est − 33 % ; « le 2e à − 50 % », c’est − 25 %.'};
+}
+function successives(){
+  const p = h(4, 30) * 10, a = choisir([10, 20, 30]), b = choisir([10, 20]);
+  const bon = p * (1 - a / 100) * (1 - b / 100);
+  return {q: `<span class="etiquette">${eur(p)}</span> Un canapé est soldé à <b>− ${a} %</b>, puis on te fait encore <b>− ${b} %</b> en caisse. Combien le paies-tu ?`,
+    o: [eur(bon), eur(p * (1 - (a + b) / 100)), eur(p - a - b)], why: `Les remises se multiplient : ${eur(p)} × ${Jeu.nb(String(1 - a / 100).replace('.', ','))} × ${Jeu.nb(String(1 - b / 100).replace('.', ','))} = ${eur(bon)}. Ce n’est pas − ${a + b} %.`};
+}
+function ticket(){
+  const n = h(2, 4), u = h(3, 12) + choisir([.5, .99, .25]), m = h(1, 3), v = h(1, 6) + .5;
+  const total = n * u + m * v, billet = total < 20 ? 20 : total < 50 ? 50 : 100;
+  return {q: `Tu achètes ${n} articles à ${eur(u)} et ${m} article${m > 1 ? 's' : ''} à ${eur(v)}. Tu paies avec un billet de ${billet} €. Combien te rend-on ?`,
+    o: [eur(billet - total), eur(billet - total + 1), eur(billet - n * u)], why: `Total : ${n} × ${eur(u)} + ${m} × ${eur(v)} = ${eur(total)}. Rendu : ${billet} − ${eur(total).replace(' €', '')} = ${eur(billet - total)}.`};
+}
+const NIVEAUX = [
+  {id: 'f', titre: 'Facile', types: [solde, ticket, hausse]},
+  {id: 'm', titre: 'Moyen', types: [auKilo, solde, ticket, promo]},
+  {id: 'd', titre: 'Difficile', types: [successives, auKilo, promo, hausse]}
+];
+const score = Jeu.compteur('Le bon prix', 'bons achats');
+let niv = NIVEAUX[0], q, ordre, n, bons, attente;
+
+zone.innerHTML = `<div id="niv"></div><section class="qcard"><div class="runbar"><span id="pos"></span><span id="pts"></span></div>
+  <p class="prompt" id="q"></p><div class="choix-prix" id="o" role="group" aria-label="Propositions"></div><div id="msg"></div>
+  <div class="actions"><button type="button" class="btn" id="suite" hidden>Achat suivant</button></div></section>`;
+Jeu.niveaux(Jeu.$('niv'), NIVEAUX, niv.id, id => { niv = NIVEAUX.find(x => x.id === id); partie(); });
+function partie(){ n = 0; bons = 0; suivant(); }
+function suivant(){
+  if(n === 10){
+    Jeu.$('q').textContent = ''; Jeu.$('o').innerHTML = '';
+    Jeu.message(Jeu.$('msg'), bons >= 8 ? 'ok' : 'info', `Partie terminée : ${bons} / 10`, bons >= 8 ? 'Tu fais tes courses comme un pro !' : 'Relis les explications, puis rejoue : les prix changent à chaque partie.');
+    Jeu.$('suite').textContent = 'Nouvelle partie'; attente = 'fin'; return;
+  }
+  do { q = choisir(niv.types)(); } while(new Set(q.o).size < q.o.length);
+  n++; attente = false;
+  ordre = Jeu.melanger(q.o.map((_, i) => i));
+  Jeu.$('q').innerHTML = q.q;
+  Jeu.$('o').innerHTML = ordre.map(i => `<button type="button" data-i="${i}">${Jeu.esc(q.o[i])}</button>`).join('');
+  Jeu.$('o').querySelectorAll('button').forEach(b => b.addEventListener('click', () => choisirRep(+b.dataset.i, b)));
+  Jeu.$('pos').textContent = `Achat ${n} sur 10`; Jeu.$('pts').textContent = `${bons} bon${bons > 1 ? 's' : ''} achat${bons > 1 ? 's' : ''}`;
+  Jeu.$('suite').hidden = true; Jeu.message(Jeu.$('msg'), '', '', '');
+}
+function choisirRep(i, b){
+  if(attente) return;
+  const ok = i === 0; if(ok) bons++;
+  attente = true;
+  b.classList.add(ok ? 'ok' : 'bad'); if(!ok) Jeu.$('o').querySelector('[data-i="0"]').classList.add('ok');
+  Jeu.$('o').querySelectorAll('button').forEach(x => x.disabled = true);
+  Jeu.message(Jeu.$('msg'), ok ? 'ok' : 'bad', ok ? 'Bon calcul !' : 'Pas tout à fait', q.why);
+  score.partie(ok, Jeu.$('q').textContent, q.o[i], q.o[0]);
+  Jeu.$('suite').textContent = n === 10 ? 'Voir le résultat' : 'Achat suivant'; Jeu.$('suite').hidden = false; Jeu.$('suite').focus();
+}
+Jeu.$('suite').addEventListener('click', () => attente === 'fin' ? partie() : suivant());
+partie();
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atteins la cible</title>
+<link rel="stylesheet" href="livret/polices/polices.css?v=202611131323">
+<link rel="stylesheet" href="numeration/numeration.css?v=202611131323">
+<link rel="stylesheet" href="jeux/jeux.css?v=202611131323">
+</head>
+<body>
+<div class="wrap" id="wrap"></div>
+<script src="livret/export-resultat.js?v=202611131323"></script>
+<script src="livret/resultat-activite.js?v=202611131323"></script>
+<script src="jeux/jeux.js?v=202611131323"></script>
+<script>
+/* Avec les nombres donnés et les quatre opérations, obtenir la cible.
+   La cible est fabriquée à partir des nombres : il existe toujours au moins une solution. */
+const zone = Jeu.page({lettre: '◎', titre: 'Atteins la cible', consigne: 'Trouve la ou les bonnes opérations pour atteindre la <b>cible</b>.<br>Touche un nombre, une opération (+ − × ÷), puis un autre nombre.'});
+const NIVEAUX = [
+  {id: 'f', titre: 'Facile', plaques: 4, etapes: 2, max: 100, tirage: () => Array.from({length: 4}, () => Jeu.hasard(1, 10))},
+  {id: 'm', titre: 'Moyen', plaques: 5, etapes: 3, max: 500, tirage: () => [...Array.from({length: 4}, () => Jeu.hasard(1, 10)), Jeu.choisir([10, 25])]},
+  {id: 'd', titre: 'Difficile', plaques: 6, etapes: 4, max: 999, tirage: () => [...Array.from({length: 4}, () => Jeu.hasard(1, 10)), Jeu.choisir([25, 50]), Jeu.choisir([75, 100])]}
+];
+const score = Jeu.compteur('Atteins la cible', 'cibles atteintes');
+let niv = NIVEAUX[0], cible, depart, solution, plaques, historique, choix, finie;
+
+zone.innerHTML = `<div id="niv"></div><div class="plateau">
+  <p class="kicker" style="text-align:center">La cible</p><div class="cible" id="cible" aria-live="polite"></div>
+  <div class="plaques" id="plaques" role="group" aria-label="Les nombres"></div>
+  <div class="ops" role="group" aria-label="Les opérations">${['+', '−', '×', '÷'].map(o => `<button type="button" data-o="${o}" aria-pressed="false" aria-label="${{'+': 'plus', '−': 'moins', '×': 'fois', '÷': 'divisé par'}[o]}">${o}</button>`).join('')}</div>
+  <div class="etapes" id="etapes" aria-live="polite"></div>
+  <div class="actions" style="justify-content:center">
+    <button type="button" class="btn ghost" id="annuler">Annuler</button>
+    <button type="button" class="btn ghost" id="recommencer">Recommencer</button>
+    <button type="button" class="btn ghost" id="voir">Voir une solution</button>
+    <button type="button" class="btn" id="nouv">Nouvelle cible</button></div>
+  <div id="msg"></div></div>`;
+Jeu.niveaux(Jeu.$('niv'), NIVEAUX, niv.id, id => { niv = NIVEAUX.find(x => x.id === id); nouvelle(); });
+
+function calcule(a, o, b){
+  if(o === '+') return a + b;
+  if(o === '−') return a > b ? a - b : null;
+  if(o === '×') return a * b;
+  return b > 1 && a % b === 0 ? a / b : null;
+}
+// Une chaîne de calculs : chaque étape utilise le résultat de la précédente et un nouveau nombre.
+function nouvelle(){
+  for(;;){
+    depart = niv.tirage();
+    const ordre = Jeu.melanger(depart).slice(0, niv.etapes + 1);
+    let r = ordre[0], etapes = [], deja = new Set([r]), ok = true;
+    for(const n of ordre.slice(1)){
+      const o = Jeu.choisir(['+', '+', '×', '×', '−', '÷']);
+      const [a, b] = (o === '−' || o === '÷') && n > r ? [n, r] : [r, n];
+      const x = calcule(a, o, b);
+      // Pas de résultat déjà obtenu, pas de « × 1 » ni de « ÷ 1 » : chaque étape doit servir.
+      if(x === null || x > 1000 || deja.has(x) || (a === 1 || b === 1) && (o === '×' || o === '÷')){ ok = false; break; }
+      etapes.push(`${Jeu.nb(a)} ${o} ${Jeu.nb(b)} = ${Jeu.nb(x)}`);
+      deja.add(x); r = x;
+    }
+    if(ok && r >= 10 && r <= niv.max && !depart.includes(r)){ cible = r; solution = etapes; break; }
+  }
+  recommencer();
+}
+function recommencer(){
+  plaques = depart.map((v, i) => ({v, id: i}));
+  historique = []; choix = {}; finie = false;
+  dessiner();
+  Jeu.message(Jeu.$('msg'), '', '', '');
+}
+let prochainId = 100;
+function dessiner(){
+  Jeu.$('cible').textContent = Jeu.nb(cible);
+  Jeu.$('plaques').innerHTML = plaques.map(p => `<button type="button" class="plaque${p.id >= 100 ? ' nouv' : ''}" data-id="${p.id}" aria-pressed="${choix.a === p.id}">${Jeu.nb(p.v)}</button>`).join('');
+  Jeu.$('plaques').querySelectorAll('.plaque').forEach(b => b.addEventListener('click', () => toucher(+b.dataset.id)));
+  document.querySelectorAll('.ops button').forEach(b => b.setAttribute('aria-pressed', String(choix.o === b.dataset.o)));
+  Jeu.$('etapes').innerHTML = historique.map(h => Jeu.esc(h.texte)).join('<br>') || 'Choisis un premier nombre.';
+  Jeu.$('annuler').disabled = !historique.length || finie;
+}
+function toucher(id){
+  if(finie) return;
+  if(choix.a === undefined || choix.o === undefined){ choix = {a: choix.a === id ? undefined : id}; dessiner(); return; }
+  if(id === choix.a){ choix = {}; dessiner(); return; }
+  const A = plaques.find(p => p.id === choix.a), B = plaques.find(p => p.id === id);
+  const r = calcule(A.v, choix.o, B.v);
+  if(r === null){
+    Jeu.message(Jeu.$('msg'), 'bad', 'Calcul impossible', choix.o === '−' ? 'On ne peut enlever qu’un nombre plus petit : commence par le plus grand.' : 'La division doit tomber juste : le premier nombre doit être un multiple du second.');
+    choix = {a: choix.a}; dessiner(); return;
+  }
+  historique.push({avant: plaques.slice(), texte: `${Jeu.nb(A.v)} ${choix.o} ${Jeu.nb(B.v)} = ${Jeu.nb(r)}`});
+  plaques = plaques.filter(p => p !== A && p !== B).concat({v: r, id: prochainId++});
+  choix = {};
+  Jeu.message(Jeu.$('msg'), '', '', '');
+  if(r === cible){
+    finie = true;
+    Jeu.message(Jeu.$('msg'), 'ok', 'Cible atteinte, bravo !', `En ${historique.length} calcul${historique.length > 1 ? 's' : ''}.`);
+    score.partie(true, `Cible ${cible} avec ${depart.join(', ')}`, historique.map(h => h.texte).join(' ; '), solution.join(' ; '));
+  } else if(plaques.length === 1){
+    Jeu.message(Jeu.$('msg'), 'bad', 'Plus de nombres', 'Annule un calcul ou recommence.');
+  }
+  dessiner();
+}
+document.querySelectorAll('.ops button').forEach(b => b.addEventListener('click', () => {
+  if(finie) return;
+  if(choix.a === undefined){ Jeu.message(Jeu.$('msg'), '', '', 'Touche d’abord un nombre.'); return; }
+  choix.o = choix.o === b.dataset.o ? undefined : b.dataset.o; dessiner();
+}));
+Jeu.$('annuler').addEventListener('click', () => { const h = historique.pop(); if(h){ plaques = h.avant; choix = {}; dessiner(); Jeu.message(Jeu.$('msg'), '', '', ''); } });
+Jeu.$('recommencer').addEventListener('click', () => { if(!finie) recommencer(); });
+Jeu.$('voir').addEventListener('click', () => {
+  if(finie) return;
+  finie = true;
+  Jeu.message(Jeu.$('msg'), 'info', 'Une solution possible', solution.map(Jeu.esc).join('<br>') + '<br>Il en existe souvent d’autres.');
+  score.partie(false, `Cible ${cible} avec ${depart.join(', ')}`, 'solution affichée', solution.join(' ; '));
+  dessiner();
+});
+Jeu.$('nouv').addEventListener('click', nouvelle);
+nouvelle();
+</script>
+</body>
+</html>

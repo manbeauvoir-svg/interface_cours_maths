@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Énigmes</title>
+<link rel="stylesheet" href="livret/polices/polices.css?v=202611131323">
+<link rel="stylesheet" href="numeration/numeration.css?v=202611131323">
+<link rel="stylesheet" href="jeux/jeux.css?v=202611131323">
+</head>
+<body>
+<div class="wrap" id="wrap"></div>
+<script src="livret/export-resultat.js?v=202611131323"></script>
+<script src="livret/resultat-activite.js?v=202611131323"></script>
+<script src="jeux/jeux.js?v=202611131323"></script>
+<script>
+/* Des énigmes de raisonnement. Pour en ajouter une, copiez une ligne de la liste :
+   q = l'énigme, a = la réponse (nombre, ou heure comme "10h15"), u = l'unité affichée (facultatif),
+   indice = une aide, why = l'explication montrée après la réponse. */
+const ENIGMES = {
+  f: [
+    {q: 'Je pense à un nombre. Je le multiplie par 3, puis j’ajoute 4. J’obtiens 25. Quel est mon nombre ?', a: '7', indice: 'Fais le chemin à l’envers : enlève 4, puis divise par 3.', why: '25 − 4 = 21, puis 21 ÷ 3 = 7.'},
+    {q: 'Pierre a deux fois plus de billes que Paul. Ensemble, ils en ont 36. Combien Pierre a-t-il de billes ?', a: '24', u: 'billes', indice: 'Paul a 1 part, Pierre en a 2 : cela fait 3 parts en tout.', why: '36 ÷ 3 = 12 billes pour une part. Pierre a 2 parts : 24 billes.'},
+    {q: 'Une corde de 12 m est coupée en morceaux de 2 m. Combien de coups de ciseaux faut-il ?', a: '5', u: 'coups', indice: 'Combien de morceaux obtient-on ? Le dernier morceau n’a pas besoin d’être coupé.', why: 'On obtient 6 morceaux. Il suffit de 5 coupes : la dernière sépare les deux derniers morceaux.'},
+    {q: 'Il faut 5 minutes à 5 machines pour fabriquer 5 pièces. Combien de minutes faut-il à 100 machines pour fabriquer 100 pièces ?', a: '5', u: 'minutes', indice: 'Combien de temps faut-il à une machine pour faire une pièce ?', why: 'Chaque machine fabrique une pièce en 5 minutes. 100 machines font 100 pièces en même temps : 5 minutes.'},
+    {q: 'Un bus part à 8 h 45. Le trajet dure 1 h 30. À quelle heure arrive-t-il ? (écris par exemple 10h15)', a: '10h15', k: 'heure', indice: 'Ajoute d’abord 1 heure, puis 30 minutes.', why: '8 h 45 + 1 h = 9 h 45, puis + 30 min = 10 h 15.'},
+    {q: 'Combien y a-t-il de jours dans 3 semaines et 4 jours ?', a: '25', u: 'jours', indice: 'Une semaine compte 7 jours.', why: '3 × 7 = 21 jours, plus 4 jours : 25 jours.'}
+  ],
+  m: [
+    {q: 'Dans un groupe de 28 personnes, il y a 6 femmes de plus que d’hommes. Combien y a-t-il d’hommes ?', a: '11', u: 'hommes', indice: 'Enlève d’abord les 6 femmes « en plus » : il reste autant d’hommes que de femmes.', why: '28 − 6 = 22, et 22 ÷ 2 = 11 hommes. Il y a 17 femmes : 11 + 17 = 28.'},
+    {q: 'Dans un parking, il y a des voitures et des motos : 20 véhicules et 64 roues. Combien y a-t-il de voitures ?', a: '12', u: 'voitures', indice: 'Si tous les véhicules étaient des motos, combien y aurait-il de roues ?', why: 'Avec 20 motos, on aurait 40 roues. Il en manque 24 ; chaque voiture ajoute 2 roues : 24 ÷ 2 = 12 voitures (et 8 motos).'},
+    {q: 'Un escargot grimpe un mur de 10 m. Le jour, il monte de 3 m ; la nuit, il glisse de 2 m. Au bout de combien de jours arrive-t-il en haut ?', a: '8', u: 'jours', indice: 'Le dernier jour, il arrive en haut avant de glisser.', why: 'Chaque jour et nuit, il gagne 1 m. Au matin du 8e jour, il est à 7 m ; il monte de 3 m et atteint 10 m.'},
+    {q: '5 personnes se rencontrent et chacune serre la main de toutes les autres, une seule fois. Combien de poignées de main en tout ?', a: '10', u: 'poignées de main', indice: 'La première serre 4 mains, la deuxième en serre 3 nouvelles…', why: '4 + 3 + 2 + 1 = 10 poignées de main.'},
+    {q: 'Un prix de 100 € augmente de 10 %, puis baisse de 10 %. Combien vaut-il maintenant ?', a: '99', u: '€', indice: 'La baisse de 10 % se calcule sur le nouveau prix, pas sur 100 €.', why: '100 € + 10 % = 110 €. 10 % de 110 € = 11 €. 110 − 11 = 99 €.'},
+    {q: 'Une bouteille pleine d’eau pèse 1,5 kg. Remplie à moitié, elle pèse 0,9 kg. Combien pèse la bouteille vide ?', a: '0,3', u: 'kg', indice: 'La différence entre les deux pesées, c’est le poids de la moitié de l’eau.', why: 'La moitié de l’eau pèse 1,5 − 0,9 = 0,6 kg, donc toute l’eau 1,2 kg. La bouteille vide : 1,5 − 1,2 = 0,3 kg.'}
+  ],
+  d: [
+    {q: 'Un livre et un stylo coûtent 11 € ensemble. Le livre coûte 10 € de plus que le stylo. Combien coûte le stylo ?', a: '0,5', u: '€', indice: 'Attention, ce n’est pas 1 € : avec un stylo à 1 €, le livre coûterait 11 €.', why: 'Si le stylo coûte 0,50 €, le livre coûte 10,50 € : ensemble 11 €, et 10 € d’écart.'},
+    {q: 'J’ai 3 fois l’âge de ma fille. Dans 10 ans, j’aurai 2 fois son âge. Quel âge a ma fille ?', a: '10', u: 'ans', indice: 'Essaie des âges : si elle a 5 ans, j’ai 15 ans ; dans 10 ans, 15 et 25…', why: 'Elle a 10 ans et moi 30 ans. Dans 10 ans : 20 ans et 40 ans, c’est bien le double.'},
+    {q: 'Quel est le plus petit nombre entier plus grand que 1 qui, divisé par 2, par 3 ou par 4, donne toujours un reste de 1 ?', a: '13', indice: 'Cherche d’abord un nombre divisible par 2, 3 et 4, puis ajoute 1.', why: '12 est le plus petit nombre divisible par 2, 3 et 4. 12 + 1 = 13 donne un reste de 1 à chaque fois.'},
+    {q: 'Combien de nombres entre 1 et 100 s’écrivent avec au moins un chiffre 7 ?', a: '19', u: 'nombres', indice: 'Compte ceux qui finissent par 7, puis ceux de 70 à 79. Attention à ne pas compter 77 deux fois.', why: '10 nombres finissent par 7 (7, 17… 97) et 10 nombres vont de 70 à 79. 77 est dans les deux listes : 10 + 10 − 1 = 19.'},
+    {q: 'Les pages d’un livre sont numérotées de 1 à 50. Combien de chiffres faut-il écrire en tout ?', a: '91', u: 'chiffres', indice: 'Les pages 1 à 9 ont un chiffre, les pages 10 à 50 en ont deux.', why: '9 pages à 1 chiffre = 9. De 10 à 50 : 41 pages à 2 chiffres = 82. Total : 91 chiffres.'},
+    {q: 'Trois amis paient une addition de 54 € à parts égales. Léa n’a que 15 €. Les deux autres paient ce qui manque, moitié chacun. Combien paie chacun des deux autres ?', a: '19,5', u: '€', indice: 'Calcule d’abord la part de chacun, puis ce qui manque à Léa.', why: 'Chaque part vaut 54 ÷ 3 = 18 €. Il manque 3 € à Léa : 1,50 € de plus chacun, soit 19,50 €.'}
+  ]
+};
+const zone = Jeu.page({lettre: '?', titre: 'Énigmes', consigne: 'Lis bien chaque énigme, prends le temps de raisonner, puis écris ta réponse. Le bouton <b>Un indice</b> t’aide si tu bloques.'});
+const NIVEAUX = [{id: 'f', titre: 'Facile'}, {id: 'm', titre: 'Moyen'}, {id: 'd', titre: 'Difficile'}];
+const score = Jeu.compteur('Énigmes', 'énigmes résolues');
+let niv = 'f', liste, pos, bons, repondu;
+const cle = (s, heure) => heure ? String(s).toLowerCase().replace(/\s/g, '').replace(/[h:]/, 'h').replace(/h$/, 'h00') : String(s).replace(/\s/g, '').replace('.', ',').replace(/,0+$/, '').replace(/(,\d*?)0+$/, '$1');
+
+zone.innerHTML = `<div id="niv"></div><section class="qcard"><div class="runbar"><span id="pos"></span><span id="pts"></span></div>
+  <p class="prompt" id="q"></p>
+  <div class="ligne-rep"><label class="sr" for="rep">Ta réponse</label><input id="rep" class="field" autocomplete="off" spellcheck="false"><span class="u" id="u" style="font-weight:700;color:var(--muted)"></span></div>
+  <div class="actions"><button type="button" class="btn" id="ok" disabled>Vérifier</button><button type="button" class="btn ghost" id="indice">Un indice</button></div>
+  <div id="msg"></div></section>`;
+Jeu.niveaux(Jeu.$('niv'), NIVEAUX, niv, id => { niv = id; serie(); });
+function serie(){ liste = Jeu.melanger(ENIGMES[niv]); pos = -1; bons = 0; suivante(); }
+function suivante(){
+  pos++;
+  if(pos === liste.length){
+    Jeu.$('q').textContent = '';
+    Jeu.message(Jeu.$('msg'), bons >= liste.length - 1 ? 'ok' : 'bad', `Terminé : ${bons} / ${liste.length}`, bons >= liste.length - 1 ? 'Bravo, quel raisonnement ! Essaie le niveau suivant.' : 'Relis les explications, puis recommence : les énigmes sont tirées dans un autre ordre.');
+    Jeu.$('rep').hidden = Jeu.$('indice').hidden = true; Jeu.$('u').textContent = '';
+    Jeu.$('ok').textContent = 'Recommencer'; Jeu.$('ok').disabled = false; repondu = 'fin'; return;
+  }
+  const e = liste[pos];
+  Jeu.$('q').textContent = e.q; Jeu.$('u').textContent = e.u || '';
+  Jeu.$('pos').textContent = `Énigme ${pos + 1} sur ${liste.length}`; Jeu.$('pts').textContent = `${bons} résolue${bons > 1 ? 's' : ''}`;
+  Object.assign(Jeu.$('rep'), {hidden: false, value: '', readOnly: false, className: 'field', inputMode: e.k === 'heure' ? 'text' : 'decimal'});
+  Jeu.$('indice').hidden = false; Jeu.$('indice').disabled = false;
+  Jeu.$('ok').textContent = 'Vérifier'; Jeu.$('ok').disabled = true; repondu = false;
+  Jeu.message(Jeu.$('msg'), '', '', '');
+  Jeu.$('rep').focus();
+}
+Jeu.$('indice').addEventListener('click', () => { Jeu.message(Jeu.$('msg'), '', '', '💡 ' + Jeu.esc(liste[pos].indice)); Jeu.$('indice').disabled = true; Jeu.$('rep').focus(); });
+Jeu.$('rep').addEventListener('input', () => { if(!repondu) Jeu.$('ok').disabled = !Jeu.$('rep').value.trim(); });
+Jeu.$('rep').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); Jeu.$('ok').click(); } });
+Jeu.$('ok').addEventListener('click', () => {
+  if(repondu === 'fin') return serie();
+  if(repondu) return suivante();
+  const e = liste[pos], v = Jeu.$('rep').value.trim(); if(!v) return;
+  const ok = cle(v, e.k === 'heure') === cle(e.a, e.k === 'heure');
+  if(ok) bons++;
+  repondu = true;
+  Jeu.$('rep').classList.add(ok ? 'ok' : 'bad'); Jeu.$('rep').readOnly = true; Jeu.$('indice').disabled = true;
+  Jeu.message(Jeu.$('msg'), ok ? 'ok' : 'bad', ok ? 'Bien raisonné !' : `La réponse était ${e.a}${e.u ? ' ' + e.u : ''}`, Jeu.esc(e.why));
+  score.partie(ok, e.q, v, e.a + (e.u ? ' ' + e.u : ''));
+  Jeu.$('ok').textContent = pos === liste.length - 1 ? 'Voir mon résultat' : 'Énigme suivante'; Jeu.$('ok').focus();
+});
+serie();
+</script>
+</body>
+</html>

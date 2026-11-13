@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sudomaths</title>
+<link rel="stylesheet" href="livret/polices/polices.css?v=202611131323">
+<link rel="stylesheet" href="numeration/numeration.css?v=202611131323">
+<link rel="stylesheet" href="jeux/jeux.css?v=202611131323">
+</head>
+<body>
+<div class="wrap" id="wrap"></div>
+<script src="livret/export-resultat.js?v=202611131323"></script>
+<script src="livret/resultat-activite.js?v=202611131323"></script>
+<script src="jeux/jeux.js?v=202611131323"></script>
+<script>
+/* Sudoku : chaque ligne, chaque colonne et chaque bloc contient une seule fois chaque chiffre.
+   La grille est fabriquée au hasard, puis vidée case par case tant que la solution reste unique. */
+const zone = Jeu.page({lettre: '9', titre: 'Sudomaths', consigne: 'Remplis la grille : chaque <b>ligne</b>, chaque <b>colonne</b> et chaque <b>bloc</b> encadré contient une seule fois chaque chiffre. Commence par la petite grille si tu découvres le jeu.'});
+const NIVEAUX = [
+  {id: '4', titre: '4 × 4', n: 4, br: 2, bc: 2, indices: 6},
+  {id: '6', titre: '6 × 6', n: 6, br: 2, bc: 3, indices: 14},
+  {id: '9f', titre: '9 × 9 facile', n: 9, br: 3, bc: 3, indices: 38},
+  {id: '9m', titre: '9 × 9 moyen', n: 9, br: 3, bc: 3, indices: 30}
+];
+const score = Jeu.compteur('Sudomaths', 'grilles réussies');
+let niv = NIVEAUX[0], sol, grille, finie;
+
+zone.innerHTML = `<div id="niv"></div><div class="plateau"><div id="g"></div><div class="actions" style="justify-content:center">
+  <button type="button" class="btn" id="verif">Vérifier</button>
+  <button type="button" class="btn ghost" id="nouv">Nouvelle grille</button>
+  <button type="button" class="btn ghost" id="voir">Voir la solution</button></div><div id="msg"></div></div>`;
+Jeu.niveaux(Jeu.$('niv'), NIVEAUX, niv.id, id => { niv = NIVEAUX.find(x => x.id === id); nouvelle(); });
+
+function solution({n, br, bc}){
+  // Une grille juste, puis on mélange les lignes, les colonnes et les chiffres sans casser les règles.
+  const base = (r, c) => (bc * (r % br) + Math.floor(r / br) + c) % n;
+  const groupes = (taille, nbGroupes) => Jeu.melanger([...Array(nbGroupes).keys()]).flatMap(g => Jeu.melanger([...Array(taille).keys()]).map(i => g * taille + i));
+  const lignes = groupes(br, n / br), cols = groupes(bc, n / bc), chiffres = Jeu.melanger([...Array(n).keys()].map(x => x + 1));
+  return lignes.map(r => cols.map(c => chiffres[base(r, c)]));
+}
+function nbSolutions(g, {n, br, bc}, max = 2){
+  const t = g.map(l => l.slice());
+  let compte = 0;
+  const possible = (r, c, v) => {
+    for(let i = 0; i < n; i++) if(t[r][i] === v || t[i][c] === v) return false;
+    const r0 = r - r % br, c0 = c - c % bc;
+    for(let i = 0; i < br; i++) for(let j = 0; j < bc; j++) if(t[r0 + i][c0 + j] === v) return false;
+    return true;
+  };
+  (function cherche(){
+    if(compte >= max) return;
+    // La case vide qui a le moins de possibilités, pour aller vite.
+    let meilleur = null;
+    for(let r = 0; r < n; r++) for(let c = 0; c < n; c++) if(!t[r][c]){
+      const p = []; for(let v = 1; v <= n; v++) if(possible(r, c, v)) p.push(v);
+      if(!meilleur || p.length < meilleur.p.length) meilleur = {r, c, p};
+      if(!p.length) return;
+    }
+    if(!meilleur){ compte++; return; }
+    for(const v of meilleur.p){ t[meilleur.r][meilleur.c] = v; cherche(); t[meilleur.r][meilleur.c] = 0; if(compte >= max) return; }
+  })();
+  return compte;
+}
+function nouvelle(){
+  sol = solution(niv);
+  grille = sol.map(l => l.slice());
+  let restants = niv.n * niv.n;
+  for(const k of Jeu.melanger([...Array(niv.n * niv.n).keys()])){
+    if(restants <= niv.indices) break;
+    const r = Math.floor(k / niv.n), c = k % niv.n, v = grille[r][c];
+    grille[r][c] = 0;
+    if(nbSolutions(grille, niv) !== 1) grille[r][c] = v; else restants--;
+  }
+  finie = false;
+  dessiner();
+  Jeu.message(Jeu.$('msg'), '', '', '');
+}
+function dessiner(){
+  const {n, br, bc} = niv;
+  const g = Jeu.$('g');
+  g.innerHTML = `<div class="grille" style="grid-template-columns:repeat(${n},1fr);--larg:${n * 3}rem" role="grid" aria-label="Grille de ${n} sur ${n}">${grille.map((l, r) => l.map((v, c) => {
+    const cls = ((c + 1) % bc === 0 && c < n - 1 ? ' br' : '') + ((r + 1) % br === 0 && r < n - 1 ? ' bb' : '');
+    return v ? `<div class="c fixe${cls}" role="gridcell">${v}</div>`
+      : `<div class="c${cls}" role="gridcell"><input data-r="${r}" data-c="${c}" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Ligne ${r + 1}, colonne ${c + 1}"></div>`;
+  }).join('')).join('')}</div>`;
+  g.querySelectorAll('input').forEach(i => {
+    i.addEventListener('input', () => { i.value = i.value.replace(new RegExp(`[^1-${n}]`, 'g'), '').slice(-1); i.parentElement.classList.remove('bad', 'ok'); });
+    i.addEventListener('keydown', e => deplacer(e, i));
+  });
+}
+// Les flèches passent d'une case vide à l'autre.
+function deplacer(e, i){
+  const d = {ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1]}[e.key]; if(!d) return;
+  e.preventDefault();
+  let r = +i.dataset.r, c = +i.dataset.c;
+  for(let k = 0; k < niv.n; k++){ r += d[0]; c += d[1]; if(r < 0 || c < 0 || r >= niv.n || c >= niv.n) return;
+    const x = document.querySelector(`input[data-r="${r}"][data-c="${c}"]`); if(x){ x.focus(); return; } }
+}
+function lire(){ return grille.map((l, r) => l.map((v, c) => v || +(document.querySelector(`input[data-r="${r}"][data-c="${c}"]`).value || 0))); }
+Jeu.$('verif').addEventListener('click', () => {
+  if(finie) return;
+  const {n, br, bc} = niv, t = lire();
+  let vides = 0, fautes = 0;
+  document.querySelectorAll('#g input').forEach(i => {
+    const r = +i.dataset.r, c = +i.dataset.c, v = t[r][c], cel = i.parentElement;
+    cel.classList.remove('bad', 'ok');
+    if(!v){ vides++; return; }
+    let conflit = false;
+    for(let k = 0; k < n; k++) if((k !== c && t[r][k] === v) || (k !== r && t[k][c] === v)) conflit = true;
+    const r0 = r - r % br, c0 = c - c % bc;
+    for(let a = 0; a < br; a++) for(let b = 0; b < bc; b++) if((r0 + a !== r || c0 + b !== c) && t[r0 + a][c0 + b] === v) conflit = true;
+    if(conflit){ cel.classList.add('bad'); fautes++; }
+  });
+  if(fautes) Jeu.message(Jeu.$('msg'), 'bad', 'Il y a un doublon', `Les cases en rouge contiennent un chiffre déjà présent dans leur ligne, leur colonne ou leur bloc.`);
+  else if(vides) Jeu.message(Jeu.$('msg'), '', '', `Pas d’erreur pour l’instant. Il reste ${vides} case${vides > 1 ? 's' : ''} à remplir.`);
+  else { finie = true; document.querySelectorAll('#g .c:not(.fixe)').forEach(c => c.classList.add('ok'));
+    Jeu.message(Jeu.$('msg'), 'ok', 'Grille réussie, bravo !', 'Choisis une nouvelle grille ou passe au niveau suivant.');
+    score.partie(true, `Sudoku ${niv.titre}`, 'grille complète', 'grille complète'); }
+});
+Jeu.$('voir').addEventListener('click', () => {
+  if(finie) return;
+  Jeu.$('verif').click(); if(finie) return;   // tes réponses étaient déjà justes : c'est gagné
+  finie = true;
+  document.querySelectorAll('#g input').forEach(i => { const v = sol[+i.dataset.r][+i.dataset.c]; if(+i.value !== v){ i.value = v; i.parentElement.classList.add('revele'); } i.readOnly = true; });
+  Jeu.message(Jeu.$('msg'), 'info', 'Voici la solution', 'Les chiffres sur fond clair ont été complétés ou corrigés.');
+  score.partie(false, `Sudoku ${niv.titre}`, 'solution affichée', 'grille complète');
+});
+Jeu.$('nouv').addEventListener('click', nouvelle);
+nouvelle();
+</script>
+</body>
+</html>

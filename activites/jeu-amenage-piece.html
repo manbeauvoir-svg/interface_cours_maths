@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aménage la pièce</title>
+<link rel="stylesheet" href="livret/polices/polices.css?v=202611131323">
+<link rel="stylesheet" href="numeration/numeration.css?v=202611131323">
+<link rel="stylesheet" href="jeux/jeux.css?v=202611131323">
+<style>
+#plan{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#plan .meuble{cursor:grab}
+#plan .meuble:focus{outline:none}
+#plan .meuble:focus rect,#plan .meuble.choisi rect{stroke:var(--accent)!important;stroke-width:6!important}
+.liste-meubles{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0}
+.liste-meubles span{border:1px solid var(--line);border-radius:99px;padding:.15rem .7rem;font-size:.95rem;background:var(--bg)}
+.liste-meubles span.place{border-color:var(--ok);color:var(--ok)}
+.info-meuble{min-height:1.6rem;font-weight:700;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap"></div>
+<script src="livret/export-resultat.js?v=202611131323"></script>
+<script src="livret/resultat-activite.js?v=202611131323"></script>
+<script src="jeux/jeux.js?v=202611131323"></script>
+<script>
+/* Placer des meubles dans une pièce dessinée à l'échelle : ils doivent tenir entre les murs, ne pas se chevaucher
+   et laisser la porte libre. Toutes les mesures sont en cm. Chaque pièce a une solution connue (« solution »). */
+const PIECES = [
+  {id: 'chambre', titre: 'Chambre', L: 350, P: 300, porte: {x: 0, y: 210, l: 90, p: 90},
+   meubles: [['Lit', 140, 190], ['Chevet', 40, 40], ['Chevet', 40, 40], ['Armoire', 100, 60], ['Bureau', 100, 50]],
+   solution: [[105, 0, 0], [60, 0, 0], [250, 0, 0], [290, 50, 1], [150, 250, 0]]},
+  {id: 'sejour', titre: 'Séjour', L: 500, P: 400, porte: {x: 410, y: 310, l: 90, p: 90},
+   meubles: [['Canapé', 220, 90], ['Table basse', 110, 60], ['Meuble TV', 160, 45], ['Table', 160, 90], ['Bibliothèque', 100, 35]],
+   solution: [[140, 250, 0], [195, 150, 0], [170, 0, 0], [0, 100, 1], [465, 50, 1]]},
+  {id: 'bureau', titre: 'Bureau (travail)', L: 450, P: 350, porte: {x: 0, y: 0, l: 90, p: 90},
+   meubles: [['Bureau 1', 140, 70], ['Bureau 2', 140, 70], ['Armoire', 100, 45], ['Imprimante', 60, 50], ['Table de réunion', 180, 90]],
+   solution: [[150, 0, 0], [310, 0, 0], [405, 150, 1], [0, 290, 0], [120, 200, 0]]}
+];
+const zone = Jeu.page({lettre: '⌂', titre: 'Aménage la pièce', consigne: 'Fais glisser chaque meuble dans la pièce. Il doit tenir <b>entre les murs</b>, sans en <b>chevaucher</b> un autre, et sans bloquer la <b>porte</b> (zone hachurée). Le bouton <b>Tourner</b> pivote le meuble choisi. Au clavier : flèches pour déplacer de 10 cm, R pour tourner.<br>Les mesures sont en cm : <b>largeur × profondeur</b> (la profondeur, c’est la distance depuis le mur).'});
+const score = Jeu.compteur('Aménage la pièce', 'réussites');
+let piece = PIECES[0], items, choisi = null, phase, glisse = null;
+const svgNS = 'http://www.w3.org/2000/svg';
+
+zone.innerHTML = `<div id="niv"></div><div class="plateau">
+  <p class="kicker" id="titre-piece"></p><div class="liste-meubles" id="liste"></div>
+  <svg id="plan" role="application" aria-label="Plan de la pièce"></svg>
+  <p class="info-meuble" id="info" aria-live="polite"></p>
+  <div class="actions"><button type="button" class="btn ghost small" id="tourner">↻ Tourner le meuble</button>
+    <button type="button" class="btn" id="verif">Vérifier l’aménagement</button>
+    <button type="button" class="btn ghost" id="voir">Voir une solution</button>
+    <button type="button" class="btn ghost" id="recom">Recommencer</button></div>
+  <div id="msg"></div><div id="calc"></div></div>`;
+Jeu.niveaux(Jeu.$('niv'), PIECES, piece.id, id => { piece = PIECES.find(p => p.id === id); nouvelle(); });
+
+const dims = it => it.r ? [it.p, it.l] : [it.l, it.p];
+const dansPiece = it => { const [w, d] = dims(it); return it.x >= 0 && it.y >= 0 && it.x + w <= piece.L && it.y + d <= piece.P; };
+const chevauche = (a, b) => { const [aw, ad] = dims(a), [bw, bd] = dims(b); return a.x < b.x + bw && b.x < a.x + aw && a.y < b.y + bd && b.y < a.y + ad; };
+const porte = () => ({x: piece.porte.x, y: piece.porte.y, l: piece.porte.l, p: piece.porte.p, r: 0});
+
+function nouvelle(){
+  phase = 'placer'; choisi = null;
+  // Les meubles attendent en réserve, sous la pièce.
+  let x = 0, y = piece.P + 60, ligne = 0;
+  items = piece.meubles.map(([nom, l, p], i) => {
+    if(x + l > piece.L){ x = 0; y += ligne + 20; ligne = 0; }
+    const it = {i, nom, l, p, r: 0, x, y}; x += l + 20; ligne = Math.max(ligne, p); return it;
+  });
+  piece.reserveBas = y + ligne + 20;
+  Jeu.$('titre-piece').textContent = `${piece.titre} : ${Jeu.nb(piece.L)} cm sur ${Jeu.nb(piece.P)} cm`;
+  Jeu.$('calc').innerHTML = ''; Jeu.message(Jeu.$('msg'), '', '', '');
+  ['verif', 'voir', 'tourner'].forEach(b => Jeu.$(b).disabled = false);
+  dessiner();
+}
+function etat(it){
+  if(!dansPiece(it)) return it.y >= piece.P ? 'reserve' : 'bad';
+  if(chevauche(it, porte()) || items.some(o => o !== it && dansPiece(o) && chevauche(it, o))) return 'bad';
+  return 'ok';
+}
+function dessiner(){
+  const svg = Jeu.$('plan'), M = 30, H = piece.reserveBas;
+  svg.setAttribute('viewBox', `${-M} ${-M} ${piece.L + 2 * M} ${H + M}`);
+  let s = `<defs><pattern id="hach" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="12" style="stroke:var(--muted);stroke-width:3"/></pattern></defs>`;
+  s += `<rect x="0" y="0" width="${piece.L}" height="${piece.P}" style="fill:var(--surface);stroke:var(--ink);stroke-width:6"/>`;
+  for(let x = 50; x < piece.L; x += 50) s += `<line x1="${x}" y1="0" x2="${x}" y2="${piece.P}" style="stroke:var(--line);stroke-width:1"/>`;
+  for(let y = 50; y < piece.P; y += 50) s += `<line x1="0" y1="${y}" x2="${piece.L}" y2="${y}" style="stroke:var(--line);stroke-width:1"/>`;
+  const d = piece.porte;
+  s += `<rect x="${d.x}" y="${d.y}" width="${d.l}" height="${d.p}" style="fill:url(#hach);opacity:.6"/><text x="${d.x + d.l / 2}" y="${d.y + d.p / 2 + 6}" text-anchor="middle" style="font:700 16px sans-serif;fill:var(--ink)">porte</text>`;
+  s += `<text x="${piece.L / 2}" y="-10" text-anchor="middle" style="font:700 16px sans-serif;fill:var(--muted)">${piece.L} cm</text>`;
+  s += `<text x="${piece.L + 10}" y="${piece.P / 2}" style="font:700 16px sans-serif;fill:var(--muted)" transform="rotate(90 ${piece.L + 10} ${piece.P / 2})" text-anchor="middle">${piece.P} cm</text>`;
+  s += `<text x="0" y="${piece.P + 40}" style="font:700 15px sans-serif;fill:var(--muted)">Réserve (1 carreau = 50 cm)</text>`;
+  items.forEach(it => {
+    const [w, h] = dims(it), e = etat(it);
+    const fond = e === 'ok' ? 'var(--ok-soft)' : e === 'bad' ? 'var(--bad-soft)' : 'var(--accent-soft)', bord = e === 'ok' ? 'var(--ok)' : e === 'bad' ? 'var(--bad)' : 'var(--accent)';
+    // Un meuble étroit et haut : le texte est écrit à la verticale.
+    const vertical = h > w * 1.4, long = vertical ? h : w, fs = Math.max(11, Math.min(18, long / 7)), cx = it.x + w / 2, cy = it.y + h / 2;
+    const rot = vertical ? ` transform="rotate(-90 ${cx} ${cy})"` : '';
+    s += `<g class="meuble${choisi === it.i ? ' choisi' : ''}" data-i="${it.i}" tabindex="0" role="button" aria-label="${it.nom}, ${it.l} sur ${it.p} cm${it.r ? ', tourné' : ''}">
+      <rect x="${it.x}" y="${it.y}" width="${w}" height="${h}" rx="4" style="fill:${fond};stroke:${bord};stroke-width:2.5"/>
+      <g${rot} style="pointer-events:none"><text x="${cx}" y="${cy - 2}" text-anchor="middle" style="font:700 ${fs}px sans-serif;fill:var(--ink)">${it.nom}</text>
+      <text x="${cx}" y="${cy + fs}" text-anchor="middle" style="font:600 ${fs * .85}px sans-serif;fill:var(--muted)">${w} × ${h}</text></g></g>`;
+  });
+  svg.innerHTML = s;
+  svg.querySelectorAll('.meuble').forEach(g => {
+    g.addEventListener('pointerdown', ev => debut(ev, +g.dataset.i));
+    g.addEventListener('keydown', ev => clavier(ev, +g.dataset.i));
+    g.addEventListener('dblclick', () => tourner(+g.dataset.i));
+    g.addEventListener('focus', () => { if(choisi !== +g.dataset.i){ choisi = +g.dataset.i; infos(); } });
+  });
+  Jeu.$('liste').innerHTML = items.map(it => `<span class="${dansPiece(it) ? 'place' : ''}">${dansPiece(it) ? '✓ ' : ''}${it.nom} : ${it.l} × ${it.p} cm</span>`).join('');
+  infos();
+}
+function infos(){
+  const it = items[choisi];
+  if(!it){ Jeu.$('info').textContent = 'Touche un meuble pour le choisir.'; return; }
+  const [w, h] = dims(it);
+  Jeu.$('info').textContent = dansPiece(it)
+    ? `${it.nom} (${w} × ${h} cm) : à ${it.x} cm du mur de gauche, ${it.y} cm du mur du haut, ${piece.L - it.x - w} cm du mur de droite, ${piece.P - it.y - h} cm du mur du bas.`
+    : `${it.nom} (${w} × ${h} cm) : pas encore dans la pièce.`;
+}
+const point = ev => { const p = Jeu.$('plan').createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(Jeu.$('plan').getScreenCTM().inverse()); };
+function debut(ev, i){
+  if(phase !== 'placer') return;
+  ev.preventDefault(); choisi = i;
+  const it = items[i], p = point(ev);
+  glisse = {i, dx: p.x - it.x, dy: p.y - it.y};
+  Jeu.$('plan').setPointerCapture(ev.pointerId);
+}
+Jeu.$('plan').addEventListener('pointermove', ev => {
+  if(!glisse) return;
+  const it = items[glisse.i], p = point(ev);
+  it.x = Math.round((p.x - glisse.dx) / 10) * 10; it.y = Math.round((p.y - glisse.dy) / 10) * 10;
+  // Un meuble lâché près d'un mur s'y colle (à 20 cm près).
+  const [w, h] = dims(it);
+  if(it.y < piece.P){ [[0, 'x'], [0, 'y']].forEach(([v, k]) => { if(Math.abs(it[k] - v) <= 20) it[k] = v; }); if(Math.abs(it.x + w - piece.L) <= 20) it.x = piece.L - w; if(Math.abs(it.y + h - piece.P) <= 20 && it.y + h < piece.P + 20) it.y = piece.P - h; }
+  dessiner();
+});
+const fin = () => { if(glisse){ glisse = null; dessiner(); const g = document.querySelector(`.meuble[data-i="${choisi}"]`); if(g) g.focus({preventScroll: true}); } };
+Jeu.$('plan').addEventListener('pointerup', fin); Jeu.$('plan').addEventListener('pointercancel', fin);
+function clavier(ev, i){
+  if(phase !== 'placer') return;
+  const d = {ArrowUp: [0, -10], ArrowDown: [0, 10], ArrowLeft: [-10, 0], ArrowRight: [10, 0]}[ev.key];
+  if(ev.key === 'r' || ev.key === 'R'){ ev.preventDefault(); tourner(i); return; }
+  if(!d) return;
+  ev.preventDefault();
+  const it = items[i];
+  if(it.y >= piece.P && d[1] < 0 && !dansPiece(it)){ it.x = 0; it.y = piece.P - dims(it)[1]; }   // depuis la réserve : entre dans la pièce
+  else { it.x += d[0]; it.y += d[1]; }
+  choisi = i; dessiner(); document.querySelector(`.meuble[data-i="${i}"]`).focus({preventScroll: true});
+}
+function tourner(i){
+  if(phase !== 'placer' || i === null || i === undefined) return;
+  const it = items[i]; it.r = it.r ? 0 : 1;
+  choisi = i; dessiner(); const g = document.querySelector(`.meuble[data-i="${i}"]`); if(g) g.focus({preventScroll: true});
+}
+Jeu.$('tourner').addEventListener('click', () => choisi === null ? Jeu.message(Jeu.$('msg'), '', '', 'Touche d’abord un meuble.') : tourner(choisi));
+Jeu.$('recom').addEventListener('click', nouvelle);
+Jeu.$('verif').addEventListener('click', () => {
+  if(phase !== 'placer') return;
+  const pbs = [];
+  items.forEach(it => {
+    if(!dansPiece(it)){ pbs.push(it.y >= piece.P ? `${it.nom} : pas encore placé.` : `${it.nom} : dépasse d’un mur.`); return; }
+    if(chevauche(it, porte())) pbs.push(`${it.nom} : bloque la porte.`);
+  });
+  items.forEach((a, i) => items.slice(i + 1).forEach(b => { if(dansPiece(a) && dansPiece(b) && chevauche(a, b)) pbs.push(`${a.nom} et ${b.nom} : se chevauchent.`); }));
+  if(pbs.length){ Jeu.message(Jeu.$('msg'), 'bad', 'Pas encore', pbs.map(Jeu.esc).join('<br>')); return; }
+  Jeu.message(Jeu.$('msg'), 'ok', 'Bel aménagement !', 'Tous les meubles tiennent, la porte est libre. Maintenant, un peu de calcul.');
+  score.partie(true, `Aménager : ${piece.titre}`, 'meubles placés', 'meubles placés');
+  questions();
+});
+Jeu.$('voir').addEventListener('click', () => {
+  if(phase !== 'placer') return;
+  piece.solution.forEach(([x, y, r], i) => Object.assign(items[i], {x, y, r}));
+  choisi = null; dessiner();
+  Jeu.message(Jeu.$('msg'), 'info', 'Une solution possible', 'Il en existe d’autres. Regarde comment les grands meubles sont placés contre les murs.');
+  score.partie(false, `Aménager : ${piece.titre}`, 'solution affichée', 'meubles placés');
+  questions();
+});
+// Deuxième étape : l'aire de la pièce et la surface qui reste libre.
+function questions(){
+  phase = 'calcul';
+  ['verif', 'voir', 'tourner'].forEach(b => Jeu.$(b).disabled = true);
+  const aire = piece.L * piece.P / 10000, meubles = items.reduce((a, it) => a + it.l * it.p, 0) / 10000, libre = aire - meubles;
+  const Q = [
+    {p: `Quelle est l’aire de la pièce (${piece.L} cm sur ${piece.P} cm) ?`, a: aire, why: `${Jeu.nb(String(piece.L / 100).replace('.', ','))} m × ${Jeu.nb(String(piece.P / 100).replace('.', ','))} m = ${Jeu.nb(String(Math.round(aire * 100) / 100).replace('.', ','))} m².`},
+    {p: 'Quelle surface de sol reste libre, une fois les meubles posés ? (arrondi au centième)', a: libre,
+     why: `Les meubles occupent ${items.map(it => `${it.l / 100} × ${it.p / 100}`.replace(/\./g, ',')).join(' + ')} = ${Jeu.nb(String(Math.round(meubles * 100) / 100).replace('.', ','))} m². Il reste ${Jeu.nb(String(Math.round(aire * 100) / 100).replace('.', ','))} − ${Jeu.nb(String(Math.round(meubles * 100) / 100).replace('.', ','))} = ${Jeu.nb(String(Math.round(libre * 100) / 100).replace('.', ','))} m².`}
+  ];
+  Jeu.$('calc').innerHTML = Q.map((q, k) => `<div class="qcard" style="margin-top:.8rem"><p class="prompt">${q.p}</p>
+    <div class="ligne-rep"><label class="sr" for="c${k}">Réponse</label><input id="c${k}" class="field" inputmode="decimal" autocomplete="off"><span style="font-weight:700;color:var(--muted)">m²</span>
+    <button type="button" class="btn small" data-k="${k}">Vérifier</button></div><div id="m${k}"></div></div>`).join('')
+    + '<div class="actions"><button type="button" class="btn" id="autre">Une autre pièce</button></div>';
+  Jeu.$('calc').querySelectorAll('button[data-k]').forEach(b => b.addEventListener('click', () => {
+    const k = +b.dataset.k, q = Q[k], v = Number(Jeu.$('c' + k).value.replace(/\s/g, '').replace(',', '.'));
+    if(Jeu.$('c' + k).value.trim() === '' || isNaN(v)) return;
+    const ok = Math.abs(v - Math.round(q.a * 100) / 100) < .005;
+    Jeu.$('c' + k).className = 'field ' + (ok ? 'ok' : 'bad'); b.disabled = true; Jeu.$('c' + k).readOnly = true;
+    Jeu.message(Jeu.$('m' + k), ok ? 'ok' : 'bad', ok ? 'Juste !' : 'Pas tout à fait', q.why);
+    score.partie(ok, q.p, Jeu.$('c' + k).value, String(Math.round(q.a * 100) / 100).replace('.', ','));
+  }));
+  Jeu.$('autre').addEventListener('click', () => { const i = PIECES.indexOf(piece); piece = PIECES[(i + 1) % PIECES.length]; document.querySelector(`#niv [data-n="${piece.id}"]`).click(); window.scrollTo(0, 0); });
+}
+nouvelle();
+</script>
+</body>
+</html>
