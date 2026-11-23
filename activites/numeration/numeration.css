@@ -224,3 +224,101 @@ table.dt td.q{background:var(--bg);color:var(--accent);font-weight:700}
 table.t.cv td,table.t.cv th{text-align:center}
 table.t td.on{background:var(--accent-soft);color:var(--accent);font-weight:700}
 [hidden]{display:none!important}
+
+/* Le tableau de conversion */
+table.cvt th:first-child{text-align:right;padding-right:.4rem;border:0;background:none;color:var(--muted)}
+table.cvt td{position:relative}
+table.cvt .virg{position:absolute;right:-.28rem;bottom:.05rem;color:var(--bad);font-size:1.4rem;line-height:1}
+.aide-tableau{margin:1rem 0 0;border:2px solid var(--accent);border-radius:.7rem;padding:.2rem .8rem;background:var(--surface)}
+.aide-tableau summary{color:var(--accent)}
+.aide-tableau .tool{border:0;padding:.2rem 0 .6rem;margin:0}
+table.cvt th{text-transform:none;font-size:.8rem}
+
+/* Les fractions en pizzas et en brochettes */
+.parts{display:inline-flex;gap:.35rem;flex-wrap:wrap;vertical-align:middle}
+.parts svg{display:block}
+.illu{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;margin:.8rem 0}
+.illu > span{font-weight:700}
+.pizzas-zone{display:flex;flex-wrap:wrap;gap:1rem;padding-bottom:.6rem}
+.pizza-fig{margin:0;display:flex;flex-direction:column;align-items:center;gap:.3rem}
+.aide-pizzas .niveaux button{flex:0 1 auto;padding:0 1rem}
+.aide-pizzas .niveaux{display:inline-flex;width:auto}
+.aide-pizzas .niveaux button{min-height:2.4rem;color:var(--ink)}
+.aide-pizzas .niveaux button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.aide-pizzas .niveaux{gap:.3rem;background:var(--line);padding:.25rem;border-radius:.7rem}
+.aide-pizzas .niveaux button{border:0;border-radius:.5rem;background:transparent;font:700 1rem var(--f-body);cursor:pointer}
+
+/* Le volet du tableau de conversion : il glisse depuis la droite. */
+.languette{position:fixed;right:0;top:38%;z-index:40;writing-mode:vertical-rl;transform:rotate(180deg);background:var(--accent);color:var(--accent-ink);border:0;border-radius:0 .7rem .7rem 0;padding:1rem .55rem;font:700 1rem var(--f-body);cursor:pointer;box-shadow:2px 0 10px rgba(0,0,0,.3)}
+.languette:hover{padding-right:.8rem}
+.voile{position:fixed;inset:0;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .3s;z-index:49}
+.voile.ouvert{opacity:1;pointer-events:auto}
+.volet{position:fixed;top:0;right:0;bottom:0;width:min(38rem,94vw);background:var(--surface);color:var(--ink);box-shadow:-8px 0 24px rgba(0,0,0,.4);transform:translateX(105%);transition:transform .35s ease;z-index:50;overflow-y:auto;padding:0 1rem 1.5rem;border-left:4px solid var(--accent)}
+.volet.ouvert{transform:none}
+.volet-tete{position:sticky;top:0;background:var(--surface);display:flex;justify-content:space-between;align-items:center;padding:.8rem 0;border-bottom:1px solid var(--line);margin-bottom:.6rem;z-index:1}
+.volet-tete b{font-size:1.15rem}
+.volet-fermer{min-width:2.75rem;min-height:2.75rem;border:2px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--ink);font:700 1.2rem var(--f-body);cursor:pointer}
+.volet .tool{border:0;margin:0;padding:0}
+@media (prefers-reduced-motion:reduce){.volet,.voile{transition:none}}
+.volet .tool > h3{display:none}
+.volet.a-cote{width:min(31rem,94vw)}
+/* Quand le volet est ouvert à côté d'un exercice, la question se décale à gauche si l'écran est assez large. */
+@media (min-width:50rem){body:has(.volet.a-cote.ouvert) .wrap{margin-left:0;max-width:calc(100vw - 31rem - 3rem)}}
+
+/* Le tableau vierge : le stagiaire tape les chiffres et pose la virgule. */
+table.tv td{padding:0;width:2.3rem;min-width:2.3rem;height:2.6rem;position:relative}
+table.tv .tv-unites td{height:auto;font:600 .78rem var(--f-body);color:var(--accent);padding:.15rem 0;text-align:center}
+table.tv .tv-unites th{font:700 .72rem var(--f-body);color:var(--muted);text-align:right;padding-right:.4rem;white-space:nowrap}
+table.tv thead th{text-transform:none}
+.tv-case{width:100%;height:100%;border:0;background:transparent;text-align:center;font:600 1.3rem var(--f-num);color:var(--ink);padding:0}
+.tv-case:focus{outline:3px solid var(--accent);outline-offset:-3px;background:var(--accent-soft)}
+.tv-virg{position:absolute;right:-.45rem;bottom:-.45rem;width:.9rem;height:.9rem;border-radius:50%;border:1px dashed var(--muted);background:var(--surface);padding:0;cursor:pointer;z-index:2;font:800 1.2rem/0 var(--f-num);color:var(--bad)}
+.tv-virg[aria-pressed="true"]{border:0;background:transparent;width:1rem;height:1.2rem;bottom:-.1rem}
+.tv-virg:hover{border-color:var(--bad)}
+.tv-eff{border:0;background:none;color:var(--muted);cursor:pointer;font-size:1rem;min-width:2rem;min-height:2rem}
+.tv-choix{display:flex;flex-wrap:wrap;gap:.3rem;background:var(--line);padding:.25rem;border-radius:.7rem;margin:.4rem 0 .8rem}
+.tv-choix button{flex:1 1 auto;border:0;border-radius:.5rem;background:transparent;color:var(--ink);font:700 .95rem var(--f-body);min-height:2.6rem;cursor:pointer;padding:0 .7rem}
+.tv-choix button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+/* Le tableau vierge tient en entier dans le volet. */
+.tv-zone{overflow:visible;padding-bottom:.7rem}
+table.tv{width:100%;table-layout:fixed;border-collapse:collapse}
+table.tv td{width:auto;min-width:0;height:2.5rem}
+table.tv tr > :first-child{width:1.6rem}
+table.tv.tv-large tr > :first-child{width:4.9rem}
+table.tv tr > :last-child{width:1.8rem;border:0}
+table.tv .cl{border-left:2px solid var(--muted)}
+table.tv .tv-unites td{font-size:.72rem;overflow:hidden}
+.tv-case{font-size:1.15rem}
+.tv-virg{width:.7rem;height:.7rem;right:-.35rem;bottom:-.35rem;opacity:.5}
+.tv-virg:hover,.tv-virg:focus-visible{opacity:1}
+.tv-virg[aria-pressed="true"]{opacity:1}
+.tv-virg[aria-pressed="true"]{width:1.1rem;height:1.6rem;right:-.55rem;bottom:-.15rem;font-size:1.9rem;line-height:.5}
+/* L'unité du nombre écrit : colorée sur la ligne, dans l'en-tête et en bout de ligne. */
+table.tv .tv-pref th{font:600 .72rem var(--f-body);color:var(--muted);text-transform:none}
+table.tv td.tv-u{background:color-mix(in srgb,var(--c) 30%,transparent);box-shadow:inset 0 -3px 0 var(--c)}
+table.tv td.tv-h{background:var(--c);color:#fff;border-radius:.3rem}
+.tv-pastille{display:inline-grid;place-items:center;width:1.3rem;height:1.3rem;border-radius:50%;background:var(--c);color:#fff;font:700 .75rem var(--f-body)}
+table.tv tr > :last-child{width:5.2rem}
+.tv-fin{white-space:nowrap;text-align:left;padding-left:.3rem!important;border:0!important}
+.tv-unite{font:700 .8rem var(--f-body);color:var(--c)}
+.tv-unite.tv-alerte{color:var(--bad)}
+.tv-fin .tv-eff{min-width:1.6rem;min-height:1.6rem;float:right}
+table.tv tr > :first-child{width:1.8rem}
+table.tv.tv-large tr > :first-child{width:1.8rem}
+.tv-fin{white-space:normal}
+.tv-fin{display:table-cell}
+.tv-fin .tv-eff{float:none}
+.tv-unite{display:inline-block;max-width:3.6rem;font-size:.72rem;line-height:1.15;vertical-align:middle}
+.volet{overflow-x:hidden}
+
+/* La calculatrice du positionnement */
+.calc{max-width:20rem}
+.calc-ecran{font:600 1.4rem var(--f-num);text-align:right}
+.calc-res{font:700 1.3rem var(--f-num);text-align:right;min-height:1.8rem;color:var(--accent);margin:.3rem 0 .5rem}
+.calc-touches{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem}
+.calc-touches button{min-height:3rem;border:2px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--ink);font:700 1.25rem var(--f-num);cursor:pointer}
+.calc-touches button.op{background:var(--accent-soft);color:var(--accent)}
+.calc-touches button.fn{color:var(--muted)}
+.calc-touches button.egal{grid-column:1 / -1;background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.outils-posi{margin-top:.6rem}
+.volet .outil-conv h3{display:block}

@@ -103,9 +103,10 @@ function factKey(s){
   return out.sort((a, b) => a - b).join('×');
 }
 const factShow = a => String(a).replace(/\^(\d)/g, (m, d) => SUP[d] || m);
+// Pour les nombres en lettres : accents et majuscules ignorés, mais les tirets comptent (règle de 1990).
 function normWords(s, euro){
-  let x = String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/[-–—,;.’']/g, ' ').replace(/\s+/g, ' ').trim();
+  let x = String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[‐‑–—]/g, '-').replace(/[,;.’']/g, ' ').replace(/\s*-\s*/g, '-').replace(/\s+/g, ' ').trim();
   if(euro) x = x.replace(/ euros?$/, '');
   return x;
 }
@@ -260,6 +261,10 @@ const promptOf = q => q.t === 'sym' ? (q.p || 'Compare ces deux nombres.') : q.t
 
 /* ---------- séries et tests ---------- */
 let run = null;
+// Dans les séries de fractions, les fractions de la question peuvent être dessinées (sans donner la réponse).
+let pizzasOuvert = false, pizzasMode = 'pizza';
+const fractionsDe = q => [...String(q.p || '').matchAll(/\{(\d+)\/(\d+)\}/g)].map(m => [+m[1], +m[2]]).filter(([n, d]) => d >= 2 && d <= 12 && n <= 3 * d);
+const aidePizzas = q => run && run.mode === 'serie' && MOD && MOD.theme === 'fra' && fractionsDe(q).length;
 function findSeries(id){ for(const m of MODS){ const s = m.series.find(x => x.id === id); if(s) return {m, s}; } return null; }
 function seriesStatus(id){
   const r = resultat(id);
@@ -283,6 +288,9 @@ function renderQuestion(){
       <div class="kicker">${esc(item.sec || run.title)}</div>
       <p class="prompt" id="prompt">${rich(promptOf(q))}</p>${tblHtml(q.tbl)}
       <div id="ans">${tp.html}</div>
+      ${run.posi && (outilsPosi(item.mod).calc || outilsPosi(item.mod).conv) ? `<div class="actions outils-posi">${outilsPosi(item.mod).calc ? '<button type="button" class="btn ghost small" data-outil="calc">🧮 Calculatrice</button>' : ''}${outilsPosi(item.mod).conv ? '<button type="button" class="btn ghost small" data-outil="conv">🔄 Convertisseur</button>' : ''}</div>` : ''}
+      ${aidePizzas(q) ? `<details class="aide-tableau aide-pizzas" ${pizzasOuvert ? 'open' : ''}><summary>🍕 Voir les fractions en pizzas</summary>
+        <div class="niveaux" role="group" aria-label="Dessin" style="margin:.5rem 0"><button type="button" data-m="pizza">🍕 Pizzas</button><button type="button" data-m="brochette">🍢 Brochettes</button></div><div class="pizzas-zone"></div></details>` : ''}
       <div id="fb" aria-live="polite"></div>
       <div class="actions"><button type="button" class="btn" id="check" disabled>${test ? (last ? (POSI ? 'Voir mes conseils' : TST && TST.evaluation ? 'Terminer l’évaluation' : 'Terminer le test') : 'Valider') : 'Vérifier'}</button></div>
     </section>`;
@@ -306,6 +314,17 @@ function renderQuestion(){
   };
   const next = () => { if(last) renderResult(); else { run.pos++; renderQuestion(); window.scrollTo(0, 0); } };
   tp.mount(app.querySelector('#ans'), {change: v => { if(!checked) check.disabled = !v; }, submit});
+  if(run.posi) VoletOutils.question(item.mod);
+  const aideP = app.querySelector('.aide-pizzas');
+  if(aideP){
+    const dessiner = () => {
+      aideP.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === pizzasMode)));
+      aideP.querySelector('.pizzas-zone').innerHTML = fractionsDe(q).map(([n, d]) => `<figure class="pizza-fig">${Parts.dessin(n, d, pizzasMode, 96)}<figcaption>${fracHtml(n, d)}</figcaption></figure>`).join('');
+    };
+    aideP.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { pizzasMode = b.dataset.m; dessiner(); }));
+    aideP.addEventListener('toggle', () => { pizzasOuvert = aideP.open; });
+    dessiner();
+  }
   check.addEventListener('click', submit);
 }
 function msgFor(p){
@@ -393,7 +412,7 @@ const COURS = {
 </ul>
 <div class="rule"><b>À retenir</b><p>Le chiffre est un seul symbole. Le nombre de… se lit en entier, jusqu’au rang demandé.</p></div>
 <p class="max">Le même nombre peut s’écrire de plusieurs façons :</p>
-<ul class="max"><li>vingt-cinq millions six cent huit mille trente-neuf</li><li>(2 × 10 000 000) + (5 × 1 000 000) + (6 × 100 000) + (8 × 1 000) + (3 × 10) + 9</li><li>20 000 000 + 5 000 000 + 600 000 + 8 000 + 30 + 9</li></ul>
+<ul class="max"><li>vingt-cinq millions six-cent-huit-mille-trente-neuf</li><li>(2 × 10 000 000) + (5 × 1 000 000) + (6 × 100 000) + (8 × 1 000) + (3 × 10) + 9</li><li>20 000 000 + 5 000 000 + 600 000 + 8 000 + 30 + 9</li></ul>
 <h2>Les zéros inutiles</h2>
 <div class="rule"><b>Règle</b><p>Les zéros <b>devant</b> un nombre entier sont inutiles. Les zéros <b>à la fin</b> de la partie décimale sont inutiles.</p></div>
 <div class="eg">0054,320 = 54,32 &nbsp;·&nbsp; 24,200 = 24,2 &nbsp;·&nbsp; 860 reste 860 (ces zéros comptent)</div>
@@ -405,26 +424,29 @@ const COURS = {
 <h2>Les mots de base</h2>
 <div class="words">${['zéro','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize','dix-sept','dix-huit','dix-neuf'].map((w, i) => `<div><span class="n">${i}</span><span>${w}</span></div>`).join('')}</div>
 <div class="scroll"><table class="t"><thead><tr><th>Dizaine</th><th>+ un</th><th>+ deux…</th></tr></thead><tbody>
-<tr><td>20 vingt</td><td>vingt et un</td><td>vingt-deux, vingt-trois…</td></tr>
-<tr><td>30 trente</td><td>trente et un</td><td>trente-deux…</td></tr>
-<tr><td>40 quarante</td><td>quarante et un</td><td>quarante-deux…</td></tr>
-<tr><td>50 cinquante</td><td>cinquante et un</td><td>cinquante-deux…</td></tr>
-<tr><td>60 soixante</td><td>soixante et un</td><td>soixante-deux…</td></tr>
-<tr><td>70 soixante-dix</td><td>soixante et onze</td><td>soixante-douze…</td></tr>
+<tr><td>20 vingt</td><td>vingt-et-un</td><td>vingt-deux, vingt-trois…</td></tr>
+<tr><td>30 trente</td><td>trente-et-un</td><td>trente-deux…</td></tr>
+<tr><td>40 quarante</td><td>quarante-et-un</td><td>quarante-deux…</td></tr>
+<tr><td>50 cinquante</td><td>cinquante-et-un</td><td>cinquante-deux…</td></tr>
+<tr><td>60 soixante</td><td>soixante-et-un</td><td>soixante-deux…</td></tr>
+<tr><td>70 soixante-dix</td><td>soixante-et-onze</td><td>soixante-douze…</td></tr>
 <tr><td>80 quatre-vingts</td><td>quatre-vingt-un</td><td>quatre-vingt-deux…</td></tr>
 <tr><td>90 quatre-vingt-dix</td><td>quatre-vingt-onze</td><td>quatre-vingt-douze…</td></tr></tbody></table></div>
 <div class="scroll"><table class="t"><tbody>
-<tr><td>100 cent</td><td>110 cent dix</td></tr><tr><td>200 deux cents</td><td>250 deux cent cinquante</td></tr><tr><td>300 trois cents</td><td>320 trois cent vingt</td></tr>
-<tr><td>1 000 mille</td><td>1 000 000 un million</td></tr><tr><td>10 000 dix mille</td><td>10 000 000 dix millions</td></tr>
-<tr><td>100 000 cent mille</td><td>1 000 000 000 un milliard</td></tr><tr><td>200 000 deux cent mille</td><td>10 000 000 000 dix milliards</td></tr></tbody></table></div>
+<tr><td>100 cent</td><td>110 cent-dix</td></tr><tr><td>200 deux-cents</td><td>250 deux-cent-cinquante</td></tr><tr><td>300 trois-cents</td><td>320 trois-cent-vingt</td></tr>
+<tr><td>1 000 mille</td><td>1 000 000 un million</td></tr><tr><td>10 000 dix-mille</td><td>10 000 000 dix millions</td></tr>
+<tr><td>100 000 cent-mille</td><td>1 000 000 000 un milliard</td></tr><tr><td>200 000 deux-cent-mille</td><td>10 000 000 000 dix milliards</td></tr></tbody></table></div>
 <h2>Les règles d’orthographe</h2>
 <div class="rule"><b>Vingt et cent</b><p>Les nombres sont invariables, sauf <b>vingt</b> et <b>cent</b>. Ils prennent un s quand ils sont multipliés et qu’aucun autre nombre ne les suit.</p>
-<p>400 → quatre cent<b>s</b> &nbsp;·&nbsp; 80 → quatre-vingt<b>s</b><br>415 → quatre cent quinze &nbsp;·&nbsp; 82 → quatre-vingt-deux<br>200 000 → deux cent mille</p></div>
-<div class="rule"><b>Mille, million, milliard</b><p><b>Mille</b> ne change jamais : trois mille. <b>Million</b> et <b>milliard</b> sont des noms et prennent un s au pluriel : trois millions, dix milliards.</p></div>
-<div class="rule"><b>Tirets et « et »</b><p>Jusqu’à cent, dizaines et unités sont reliées par un tiret ou par « et » : dix-sept, cinquante-cinq, soixante-douze, vingt et un.</p></div>
+<p>400 → quatre-cent<b>s</b> &nbsp;·&nbsp; 80 → quatre-vingt<b>s</b><br>415 → quatre-cent-quinze &nbsp;·&nbsp; 82 → quatre-vingt-deux<br>200 000 → deux-cent-mille</p></div>
+<div class="rule"><b>Mille, million, milliard</b><p><b>Mille</b> ne change jamais : trois-mille. <b>Million</b> et <b>milliard</b> sont des noms et prennent un s au pluriel : trois millions, dix milliards.</p></div>
+<div class="rule"><b>Les tirets (règle de 1990)</b><p>On met un <b>tiret entre tous les mots du nombre</b>, « et » compris : dix-sept, cinquante-cinq, vingt-et-un, soixante-et-onze, trois-cent-quatre-vingt-douze, deux-mille-vingt-six.</p>
+<p>Seule exception : <b>million</b> et <b>milliard</b> sont des noms, on ne les relie pas : trois millions deux-cent-mille ; un milliard cinq-cents millions.</p>
+<p>« Et » s’écrit seulement pour 21, 31, 41, 51, 61 et 71 : vingt-et-un… soixante-et-onze ; mais quatre-vingt-un, quatre-vingt-onze.</p></div>
 <h2>Lire un nombre décimal</h2>
 <p class="max">Deux façons de lire <span class="n">28,012</span> :</p>
-<ul class="max"><li>vingt-huit <b>virgule</b> douze</li><li>vingt-huit unités et douze <b>millièmes</b> (le dernier chiffre donne le nom : dixièmes, centièmes, millièmes)</li></ul>`,
+<ul class="max"><li>vingt-huit <b>virgule</b> zéro douze : on lit tous les chiffres après la virgule, <b>zéros compris</b> ;</li><li>vingt-huit unités et douze <b>millièmes</b> : le dernier chiffre donne le nom (dixièmes, centièmes, millièmes).</li></ul>
+<div class="rule"><b>Attention</b><p>On ne mélange pas les deux : « vingt-huit virgule douze millièmes » ne se dit pas. Et « vingt-huit virgule douze », c’est 28,12, pas 28,012.</p></div>`,
 
 'num-c': () => `
 <h2>Ordre croissant, ordre décroissant</h2>
@@ -651,6 +673,7 @@ ${R('Les préfixes', '<b>kilo</b> = 1 000 · <b>hecto</b> = 100 · <b>déca</b> 
 <div class="scroll"><table class="t cv"><thead><tr><th>km</th><th>hm</th><th>dam</th><th>m</th><th>dm</th><th>cm</th><th>mm</th></tr></thead><tbody>
 <tr><td></td><td></td><td></td><td class="on">3,</td><td class="on">5</td><td>0</td><td></td></tr></tbody></table></div>
 <div class="eg">3,5 m = 35 dm = 350 cm · 18 km = 18 000 m · 250 cm = 2,5 m · 0,8 km = 800 m</div>
+<p><button type="button" class="btn ghost small ouvrir-tableau">📏 Ouvrir le tableau de conversion</button></p>
 <div class="tool" id="w-conv"></div>
 <h2>Calculer avec des longueurs</h2>
 ${R('Méthode', 'On convertit tout dans la <b>même unité</b> avant de calculer.')}
@@ -671,6 +694,7 @@ ${R('Méthode', 'On convertit tout dans la <b>même unité</b> avant de calculer
 <div class="scroll"><table class="t cv"><thead><tr><th>t</th><th>q</th><th>10 kg</th><th>kg</th><th>hg</th><th>dag</th><th>g</th><th>dg</th><th>cg</th><th>mg</th></tr></thead><tbody>
 <tr><td></td><td></td><td></td><td class="on">8,</td><td class="on">3</td><td>0</td><td>0</td><td></td><td></td><td></td></tr></tbody></table></div>
 <div class="eg">8,3 kg = 8 300 g · 2 500 mg = 2,5 g · 3,2 t = 3 200 kg · 450 g = 0,45 kg</div>
+<p><button type="button" class="btn ghost small ouvrir-tableau">📏 Ouvrir le tableau de conversion</button></p>
 <div class="tool" id="w-conv"></div>
 <h2>Calculer avec des masses</h2>
 ${R('Méthode', 'On convertit tout dans la même unité avant de calculer.')}
@@ -686,6 +710,7 @@ ${R('Méthode', 'On convertit tout dans la même unité avant de calculer.')}
 <div class="scroll"><table class="t cv"><thead><tr><th>hl</th><th>dal</th><th>l</th><th>dl</th><th>cl</th><th>ml</th></tr></thead><tbody>
 <tr><td></td><td></td><td class="on">3,</td><td class="on">5</td><td class="on">4</td><td class="on">0</td></tr></tbody></table></div>
 <div class="eg">3 540 ml = 3,54 l · 1,5 l = 150 cl · 75 cl = 0,75 l · 2 hl = 200 l</div>
+<p><button type="button" class="btn ghost small ouvrir-tableau">📏 Ouvrir le tableau de conversion</button></p>
 <div class="tool" id="w-conv"></div>
 <h2>Calculer avec des capacités</h2>
 ${R('Méthode', 'On convertit tout dans la même unité avant de calculer.')}
@@ -702,6 +727,7 @@ ${R('Pourquoi 100 ?', 'Un carré de 1 m de côté contient 10 rangées de 10 car
 <div class="scroll"><table class="t cv"><thead><tr><th colspan="2">km²</th><th colspan="2">hm² (ha)</th><th colspan="2">dam² (a)</th><th colspan="2">m² (ca)</th><th colspan="2">dm²</th><th colspan="2">cm²</th></tr></thead><tbody>
 <tr><td></td><td></td><td></td><td class="on">6</td><td>0</td><td>0</td><td>0</td><td>0</td><td></td><td></td><td></td><td></td></tr></tbody></table></div>
 <div class="eg">6 hm² = 600 dam² = 60 000 m² · 1 m² = 10 000 cm² · 250 dm² = 2,5 m²</div>
+<p><button type="button" class="btn ghost small ouvrir-tableau">📏 Ouvrir le tableau de conversion</button></p>
 <div class="tool" id="w-conv"></div>
 <h2>Les mesures agraires</h2>
 <p class="max">Pour les terrains et les champs :</p>
@@ -725,6 +751,7 @@ ${R('Pourquoi 1 000 ?', 'Un cube de 1 m de côté contient 10 × 10 × 10 = 1 00
 <div class="eg">1 m³ = 1 000 dm³ = 1 000 000 cm³ · 841 000 dm³ = 841 m³</div>
 ${R('Volume et capacité', '1 dm³ = 1 litre · 1 cm³ = 1 millilitre · 1 m³ = 1 000 litres.')}
 <div class="eg">728 ml = 728 cm³ · 2,5 m³ = 2 500 l</div>
+<p><button type="button" class="btn ghost small ouvrir-tableau">📏 Ouvrir le tableau de conversion</button></p>
 <div class="tool" id="w-conv"></div>
 <h2>Calculer un volume</h2>
 <ul class="max"><li>Pavé (une boîte) : longueur × largeur × hauteur. Une salle de 8 m sur 6 m, haute de 3 m : 144 m³.</li><li>Cube : côté × côté × côté.</li><li>Cylindre : π × rayon × rayon × hauteur. Une cuve de 1 m de rayon et 2 m de haut : 3,14 × 1 × 1 × 2 = 6,28 m³.</li></ul>
@@ -736,6 +763,7 @@ ${R('Attention', 'Les trois longueurs doivent être dans la même unité.')}
 'fra-a': () => `
 <h2>Les mots des fractions</h2>
 <p class="max">Dans ${fr(3, 4)}, <b>3</b> est le <b>numérateur</b> (en haut) et <b>4</b> le <b>dénominateur</b> (en bas). Le dénominateur dit en combien de parts on coupe, le numérateur combien de parts on prend.</p>
+<div class="illu">${Parts.dessin(3, 4, 'pizza', 100)}<span>${fr(3, 4)} : 4 parts, on en prend 3</span></div>
 <h2>Critères de divisibilité</h2>
 <ul class="max"><li>Par <b>2</b> : le nombre est pair (il finit par 0, 2, 4, 6 ou 8).</li><li>Par <b>3</b> : la somme de ses chiffres est dans la table de 3.</li><li>Par <b>4</b> : ses deux derniers chiffres forment un nombre de la table de 4.</li><li>Par <b>5</b> : il finit par 0 ou 5.</li><li>Par <b>9</b> : la somme de ses chiffres est dans la table de 9.</li><li>Par <b>10</b> : il finit par 0.</li></ul>
 <div class="eg">126 est pair : divisible par 2. 1 + 2 + 6 = 9 : divisible par 3 et par 9. Il ne finit ni par 0 ni par 5 : pas divisible par 5.</div>
@@ -760,6 +788,7 @@ ${R('Décomposer', 'On divise par 2 tant que c’est possible, puis par 3, 5, 7,
 <h2>Additionner et soustraire</h2>
 ${R('Règle', 'Avec le même dénominateur, on additionne (ou on soustrait) les numérateurs et on garde le dénominateur. Sinon, on met d’abord les fractions au même dénominateur.')}
 <div class="eg">${fr(2, 4)} + ${fr(1, 8)} = ${fr(4, 8)} + ${fr(1, 8)} = ${fr(5, 8)}</div>
+<div class="illu">${Parts.dessin(4, 8, 'pizza', 90)}<span>+</span>${Parts.dessin(1, 8, 'pizza', 90)}<span>=</span>${Parts.dessin(5, 8, 'pizza', 90)}<span>On coupe tout en 8 parts, puis on compte les parts.</span></div>
 <div class="eg">${fr(4, 5)} − ${fr(3, 4)} = ${fr(16, 20)} − ${fr(15, 20)} = ${fr(1, 20)}</div>
 ${R('Piège', `On n’additionne <b>jamais</b> les dénominateurs : ${fr(1, 2)} + ${fr(1, 2)} = ${fr(2, 2)} = 1, et non ${fr(2, 4)}.`)}
 <h2>Multiplier</h2>
@@ -779,12 +808,17 @@ ${R('Toujours', 'Simplifie ta réponse finale.')}`,
 'fra-c': () => `
 <h2>Une fraction, des parts</h2>
 <p class="max">Une pizza coupée en 8 parts égales : si on en mange 3, on a mangé ${fr(3, 8)} de la pizza. Le dénominateur (8) dit en combien de parts on coupe, le numérateur (3) combien on en prend.</p>
+<div class="illu">${Parts.dessin(3, 8, 'pizza', 120)}<span>${fr(3, 8)} de la pizza</span></div>
+<p class="max">Même idée avec une brochette de kebab de 5 morceaux : si on en mange 2, on a mangé ${fr(2, 5)} de la brochette.</p>
+<div class="illu">${Parts.dessin(2, 5, 'brochette', 120)}<span>${fr(2, 5)} de la brochette</span></div>
 <div class="tool" id="w-fvis"></div>
 <h2>Des fractions égales</h2>
+<div class="illu">${Parts.dessin(1, 2, 'pizza', 96)}<span>${fr(1, 2)}</span>${Parts.dessin(2, 4, 'pizza', 96)}<span>${fr(2, 4)}</span>${Parts.dessin(4, 8, 'pizza', 96)}<span>${fr(4, 8)}</span></div>
 <p class="max">${fr(1, 2)} = ${fr(2, 4)} = ${fr(4, 8)} : c’est toujours la moitié. On obtient une fraction égale en multipliant (ou en divisant) le haut et le bas par le même nombre.</p>
 <div class="eg">${fr(6, 8)} : 6 et 8 sont dans la table de 2. ${fr(6, 8)} = ${fr('6 : 2', '8 : 2')} = ${fr(3, 4)}.</div>
 <h2>Comparer</h2>
 <ul class="max"><li>Même dénominateur : la plus grande est celle qui a le plus grand numérateur. ${fr(5, 8)} &gt; ${fr(3, 8)}.</li><li>Même numérateur : plus on coupe en parts, plus les parts sont petites. ${fr(1, 3)} &gt; ${fr(1, 4)}.</li></ul>
+<div class="illu">${Parts.dessin(1, 3, 'pizza', 96)}<span>${fr(1, 3)} : une grosse part</span>${Parts.dessin(1, 4, 'pizza', 96)}<span>${fr(1, 4)} : une part plus petite</span></div>
 <h2>Additionner et soustraire</h2>
 <p class="max">Avec de petits dénominateurs, on trouve vite un multiple commun :</p>
 <div class="eg">${fr(1, 2)} + ${fr(1, 3)} = ${fr(3, 6)} + ${fr(2, 6)} = ${fr(5, 6)} · ${fr(1, 2)} − ${fr(1, 3)} = ${fr(3, 6)} − ${fr(2, 6)} = ${fr(1, 6)} · ${fr(1, 4)} + ${fr(1, 6)} = ${fr(3, 12)} + ${fr(2, 12)} = ${fr(5, 12)}</div>
@@ -1225,19 +1259,18 @@ function mountFrac(){
 }
 function mountFvis(){
   outil('w-fvis', 'Voir une fraction', 'Écris une fraction : on la dessine, avec sa valeur décimale.',
-    `<div class="row">${champ('vn', 'Numérateur', '3', 'numeric')}${champ('vd', 'Dénominateur', '8', 'numeric')}</div>`,
+    `<div class="row">${champ('vn', 'Numérateur', '3', 'numeric')}${champ('vd', 'Dénominateur', '8', 'numeric')}
+     <label>Dessin<select class="field" id="vm"><option value="pizza">🍕 pizza</option><option value="brochette">🍢 brochette (kebab)</option><option value="barre">▭ barre</option></select></label></div>`,
     q => {
-      const n = lireNb(q('#vn').value), d = lireNb(q('#vd').value);
+      const n = lireNb(q('#vn').value), d = lireNb(q('#vd').value), mode = q('#vm').value;
       if(n === null || d === null || n < 0 || d < 1 || n !== Math.round(n) || d !== Math.round(d)) return 'Écris deux nombres entiers, le dénominateur au moins 1.';
       if(d > 24 || n > 3 * d) return 'Pour le dessin : un dénominateur jusqu’à 24, et pas plus de 3 unités.';
-      const barres = Math.max(1, Math.ceil(n / d)), w = 300, h = 34;
-      let svg = '';
-      for(let k = 0; k < barres; k++) for(let i = 0; i < d; i++){
-        const plein = k * d + i < n;
-        svg += `<rect x="${i * w / d + 1}" y="${k * (h + 8) + 1}" width="${w / d - 2}" height="${h}" rx="3" style="fill:${plein ? 'var(--accent)' : 'var(--surface)'};stroke:var(--ink);stroke-width:1.5"/>`;
-      }
       const g = gcdN(n, d) || 1;
-      return `<svg viewBox="0 0 ${w + 2} ${barres * (h + 8)}" width="100%" style="max-width:24rem;display:block;margin-bottom:.6rem" role="img" aria-label="${n} parts coloriées sur ${d} parts par unité">${svg}</svg>
+      const plus = n > d, k = Math.ceil(n / d);
+      const quoi = {pizza: plus ? `${k} pizzas coupées chacune en ${d} parts : on prend ${n} parts, plus d’une pizza.` : `Une pizza coupée en ${d} part${d > 1 ? 's' : ''} : on en prend ${n}.`,
+        brochette: plus ? `${k} brochettes de ${d} morceaux : on en mange ${n} morceaux, plus d’une brochette.` : `Une brochette de ${d} morceau${d > 1 ? 'x' : ''} : on en mange ${n}.`,
+        barre: plus ? `${k} barres partagées chacune en ${d} : on colorie ${n} parts.` : `Une barre partagée en ${d} : on en colorie ${n}.`}[mode];
+      return `<div class="parts-zone">${Parts.dessin(n, d, mode, 120)}</div><p class="hint" style="margin:.2rem 0 .6rem">${quoi}</p>
         <span class="big">${fracHtml(n, d)} = <span class="n">${ecrireNb(n / d, 3)}</span>${(n / d * 1000) % 1 ? ' environ' : ''} = <span class="n">${ecrireNb(n / d * 100, 1)} %</span></span>${g > 1 && n ? `Fraction simplifiée : ${fracHtml(n / g, d / g)} (on divise par ${g}).` : n ? 'Cette fraction est déjà irréductible.' : ''}${n > d ? ` C’est plus que 1 : ${Math.floor(n / d)} unité${n >= 2 * d ? 's' : ''} entière${n >= 2 * d ? 's' : ''}${n % d ? ` et ${fracHtml(n % d, d)}` : ''}.` : ''}`;
     });
 }
@@ -1328,6 +1361,113 @@ function mountDates(){
 MOUNT['prop-b'] = [mountEchelle]; MOUNT['prop-c'] = [mountVitesse]; MOUNT['prop-d'] = [mountChange];
 MOUNT['pct-c'] = [mountSalaire]; MOUNT['pct-d'] = [mountInterets]; MOUNT['tps-b'] = [mountDuree]; MOUNT['tps-c'] = [mountDates];
 
+/* ---------- le tableau de conversion VIERGE (volet des pages de Conversion) ----------
+   Un outil de travail, comme sur papier : le stagiaire tape les chiffres, un par case, et pose la virgule.
+   Rien n'est calculé : l'outil colore seulement l'unité dans laquelle le nombre est écrit
+   (la colonne du chiffre placé juste avant la virgule, ou du dernier chiffre s'il n'y a pas de virgule). */
+const TABLEAUX = {
+  // Deux colonnes vides à gauche : pour écrire 18 km ou 250 hl, il faut de la place avant la plus grande unité.
+  long: {titre: 'Longueurs', pref: ['', '', 'kilo', 'hecto', 'déca', 'unité', 'déci', 'centi', 'milli'], unites: ['', '', 'km', 'hm', 'dam', 'm', 'dm', 'cm', 'mm']},
+  masse: {titre: 'Masses', pref: ['', '', '', '', '', 'kilo', 'hecto', 'déca', 'unité', 'déci', 'centi', 'milli'], unites: ['', '', 't', 'q', '10 kg', 'kg', 'hg', 'dag', 'g', 'dg', 'cg', 'mg'], pasUnite: ['10 kg']},
+  cap: {titre: 'Capacités', pref: ['', '', 'hecto', 'déca', 'unité', 'déci', 'centi', 'milli'], unites: ['', '', 'hl', 'dal', 'l', 'dl', 'cl', 'ml']},
+  aire: {titre: 'Aires', groupes: [['km²', ''], ['hm²', 'ha'], ['dam²', 'a'], ['m²', ''], ['dm²', ''], ['cm²', ''], ['mm²', '']], par: 2},
+  vol: {titre: 'Volumes', groupes: [['m³', ['', '', '']], ['dm³', ['hl', 'dal', 'l']], ['cm³', ['dl', 'cl', 'ml']], ['mm³', ['', '', '']]], par: 3}
+};
+const FAMILLE_DU_MODULE = {'conv-a': 'long', 'conv-b': 'masse', 'conv-c': 'cap', 'conv-d': 'aire', 'conv-e': 'vol'};
+const LIGNES_VIERGES = 3, COULEURS_LIGNES = ['#3b82f6', '#16a34a', '#f59e0b'];
+// Les colonnes d'un tableau : l'unité qu'elles représentent (vide si ce n'est pas une unité) et les traits de séparation.
+function colonnesTableau(T){
+  if(T.unites) return T.unites.map((u, i) => ({u: (T.pasUnite || []).includes(u) ? '' : u, bord: false}));
+  if(T.par === 2) return T.groupes.flatMap(([g, alias]) => [{u: '', court: '', bord: true}, {u: alias ? `${g} (${alias})` : g, court: alias || g, bord: false}]);
+  return T.groupes.flatMap(([g, sous]) => sous.map((s, j) => ({u: j === 2 ? (s ? `${g} (${s})` : g) : s, court: s || (j === 2 ? g : ''), bord: j === 0})));
+}
+function mountTableauConv(hostId, fam){
+  const host = document.getElementById(hostId); if(!host) return;
+  host.innerHTML = `<h3>Tableau de conversion</h3>
+    <p class="sub">Tape un chiffre par case (le curseur avance tout seul). Touche le petit rond sous une case pour y mettre la virgule. La case de l’unité se colore : c’est l’unité dans laquelle ton nombre est écrit.</p>
+    <div class="row"><label>Grandeur<select class="field tv-choix-menu">${Object.entries(TABLEAUX).map(([k, T]) => `<option value="${k}" ${k === fam ? 'selected' : ''}>${T.titre}</option>`).join('')}</select></label></div>
+    <div class="scroll tv-zone"></div>
+    <div class="actions"><button type="button" class="btn ghost small tv-tout">Tout effacer</button></div>`;
+  const zone = host.querySelector('.tv-zone'), menu = host.querySelector('.tv-choix-menu');
+  let cols = [];
+  const dessiner = k => {
+    const T = TABLEAUX[k]; cols = colonnesTableau(T);
+    const n = cols.length, cl = i => cols[i].bord && i > 0 || (!T.unites && i === 0) ? 'cl' : '';
+    let tete;
+    if(T.unites){
+      tete = `<tr class="tv-pref"><th></th>${T.pref.map((p, i) => `<th class="${cl(i)}">${p}</th>`).join('')}<th></th></tr>`
+        + `<tr class="tv-unites"><th></th>${T.unites.map((u, i) => `<td class="${cl(i)}" data-h="${i}">${u}</td>`).join('')}<td></td></tr>`;
+    } else {
+      tete = `<tr class="tv-pref"><th></th>${T.groupes.map(([g]) => `<th colspan="${T.par}" class="cl">${g}</th>`).join('')}<th></th></tr>`
+        + `<tr class="tv-unites"><th></th>${cols.map((c, i) => `<td class="${cl(i)}" data-h="${i}">${c.court}</td>`).join('')}<td></td></tr>`;
+    }
+    const corps = Array.from({length: LIGNES_VIERGES}, (_, l) => `<tr class="tv-ligne" style="--c:${COULEURS_LIGNES[l]}"><th><span class="tv-pastille">${l + 1}</span></th>${Array.from({length: n}, (_, i) =>
+      `<td class="${cl(i)}"><input class="tv-case" data-l="${l}" data-i="${i}" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Ligne ${l + 1}, colonne ${i + 1}"><button type="button" class="tv-virg" data-l="${l}" data-i="${i}" aria-label="Virgule après la colonne ${i + 1}" aria-pressed="false"></button></td>`).join('')}
+      <td class="tv-fin"><span class="tv-unite" data-l="${l}" aria-live="polite"></span><button type="button" class="tv-eff" data-l="${l}" aria-label="Effacer la ligne ${l + 1}">✕</button></td></tr>`).join('');
+    zone.innerHTML = `<table class="pv cvt tv"><thead>${tete}</thead><tbody>${corps}</tbody></table>`;
+    const caseDe = (l, i) => zone.querySelector(`.tv-case[data-l="${l}"][data-i="${i}"]`);
+    zone.querySelectorAll('.tv-case').forEach(c => {
+      c.addEventListener('input', () => { c.value = c.value.replace(/\D/g, '').slice(-1); colorer(); if(c.value){ const s = caseDe(+c.dataset.l, +c.dataset.i + 1); if(s) s.focus(); } });
+      c.addEventListener('keydown', e => {
+        const l = +c.dataset.l, i = +c.dataset.i;
+        const d = {ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0]}[e.key];
+        if(d){ const s = caseDe(l + d[0], i + d[1]); if(s){ e.preventDefault(); s.focus(); } }
+        else if(e.key === 'Backspace' && !c.value){ const s = caseDe(l, i - 1); if(s){ e.preventDefault(); s.value = ''; s.focus(); colorer(); } }
+        else if(e.key === ',' || e.key === '.'){ e.preventDefault(); virgule(l, c.value ? i : i - 1); }
+      });
+    });
+    // Une seule virgule par ligne : en poser une ailleurs déplace la précédente.
+    const virgule = (l, i) => {
+      zone.querySelectorAll(`.tv-virg[data-l="${l}"]`).forEach(b => { const oui = +b.dataset.i === i && b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(oui)); b.textContent = oui ? ',' : ''; });
+      colorer();
+    };
+    // L'unité de chaque ligne : la colonne avant la virgule, sinon celle du dernier chiffre.
+    const colorer = () => {
+      zone.querySelectorAll('.tv-u').forEach(x => { x.classList.remove('tv-u'); x.style.removeProperty('--c'); });
+      zone.querySelectorAll('[data-h]').forEach(x => { x.classList.remove('tv-h'); x.style.removeProperty('--c'); });
+      for(let l = 0; l < LIGNES_VIERGES; l++){
+        const cases = [...zone.querySelectorAll(`.tv-case[data-l="${l}"]`)], v = zone.querySelector(`.tv-virg[data-l="${l}"][aria-pressed="true"]`);
+        const derniers = cases.filter(c => c.value).map(c => +c.dataset.i);
+        const i = v ? +v.dataset.i : derniers.length ? Math.max(...derniers) : -1, etiquette = zone.querySelector(`.tv-unite[data-l="${l}"]`);
+        if(i < 0){ etiquette.textContent = ''; continue; }
+        cases[i].parentElement.classList.add('tv-u');
+        const h = zone.querySelector(`[data-h="${i}"]`); h.classList.add('tv-h'); h.style.setProperty('--c', COULEURS_LIGNES[l]);
+        etiquette.textContent = cols[i].u ? `→ ${cols[i].u}` : '⚠ pas une unité';
+        etiquette.classList.toggle('tv-alerte', !cols[i].u);
+      }
+    };
+    zone.querySelectorAll('.tv-virg').forEach(b => b.addEventListener('click', () => virgule(+b.dataset.l, +b.dataset.i)));
+    zone.querySelectorAll('.tv-eff').forEach(b => b.addEventListener('click', () => {
+      const l = +b.dataset.l; zone.querySelectorAll(`.tv-case[data-l="${l}"]`).forEach(c => c.value = ''); virgule(l, -1); caseDe(l, 0).focus();
+    }));
+  };
+  menu.addEventListener('change', () => dessiner(menu.value));
+  host.querySelector('.tv-tout').addEventListener('click', () => dessiner(menu.value));
+  dessiner(fam);
+}
+// Le tableau glisse depuis la droite, dans un volet, sur les pages de cours et d'exercices de Conversion.
+// Dans les exercices, le volet ne cache pas la question : pas de voile, et on peut répondre à côté.
+function installerVolet(fam, avecVoile){
+  const voile = document.createElement('div'); voile.className = 'voile'; if(!avecVoile) voile.hidden = true;
+  const volet = document.createElement('aside');
+  volet.className = 'volet' + (avecVoile ? '' : ' a-cote'); volet.setAttribute('aria-label', 'Tableau de conversion'); volet.inert = true;
+  volet.innerHTML = `<div class="volet-tete"><b>📏 Tableau de conversion</b><button type="button" class="volet-fermer" aria-label="Fermer le tableau">✕</button></div><div class="tool" id="w-tableau-volet"></div>`;
+  const languette = document.createElement('button');
+  languette.type = 'button'; languette.className = 'languette'; languette.innerHTML = '📏 Tableau'; languette.setAttribute('aria-label', 'Ouvrir le tableau de conversion');
+  document.body.append(voile, volet, languette);
+  mountTableauConv('w-tableau-volet', fam);
+  const ouvrir = oui => {
+    volet.classList.toggle('ouvert', oui); voile.classList.toggle('ouvert', oui); volet.inert = !oui; languette.hidden = oui;
+    if(oui) volet.querySelector('.volet-fermer').focus(); else languette.focus({preventScroll: true});
+  };
+  languette.addEventListener('click', () => ouvrir(true));
+  volet.querySelector('.volet-fermer').addEventListener('click', () => ouvrir(false));
+  voile.addEventListener('click', () => ouvrir(false));
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && volet.classList.contains('ouvert')) ouvrir(false); });
+  // Les boutons « Ouvrir le tableau » écrits dans les cours.
+  document.addEventListener('click', e => { if(e.target.closest('.ouvrir-tableau')) ouvrir(true); });
+}
+
 MOUNT['num-a'] = [mountTable]; MOUNT['num-c'] = [mountCmp]; MOUNT['num-d'] = [mountEnc];
 
 
@@ -1378,17 +1518,34 @@ function verdict(n, t){
        : p >= .5 ? {cls: 'mid', icone: '👀', court: 'À survoler', texte: 'À survoler : relis les règles « À retenir » et fais une série'}
        : {cls: '', icone: '📘', court: 'À travailler', texte: 'À travailler : suis le cours en entier, puis fais les séries'};
 }
+// Le positionnement garde l'utile au quotidien et au travail : pas de nombres premiers, pas de calcul de fractions.
+const POSI_EXCLUS = ['fra-a', 'fra-b'];
+const modulesPosi = t => t.modules.filter(m => !POSI_EXCLUS.includes(m.id));
+// Une question par cours : dans une série « au quotidien », « au travail » ou de situations s'il y en a une.
+// Une question qui renvoie à la précédente (« Même lessive… ») ne se comprend pas seule : on l'écarte.
+const DEPEND = /^(Même|Mêmes|Avec ce|Avec cette|Avec ces|Toujours|Ce même|La même|Le même|Dans ce|Dans cette|Ensuite|Puis|Et )|précédent|ci-dessus/i;
+// Les questions choisies à la main pour certains cours : [série, numéro de la question (0 = la première)].
+const POSI_CHOIX = {'num-e': ['num-e-4', 3], 'num-g': ['num-g-4', 2], 'num-h': ['num-h-4', 1], 'num-i': ['num-i-4', 2], 'num-j': ['num-j-3', 12],
+  'num-k': ['num-k-6', 0], 'pct-a': ['pct-a-3', 0], 'fra-c': ['fra-c-4', 2]};
 function questionsPosi(m){
-  const s0 = m.series[0], s1 = m.series[1];
-  return [s0.q[1] || s0.q[0], s1 ? (s1.q[2] || s1.q[0]) : (s0.q[3] || s0.q[2] || s0.q[0])];
+  const choix = POSI_CHOIX[m.id], serie = choix && m.series.find(s => s.id === choix[0]);
+  if(serie && serie.q[choix[1]]) return [serie.q[choix[1]]];
+  const concret = m.series.find(s => /quotidien|travail|situation|problème/i.test(s.title));
+  const s = concret || m.series[0], seules = s.q.filter(q => !DEPEND.test(q.p || ''));
+  return [seules[1] || seules[0] || s.q[0]];
 }
+// Les outils autorisés : calculatrice pour les opérations complexes, les pourcentages et la proportionnalité ;
+// calculatrice et convertisseur pour les conversions.
+const POSI_CALCUL = ['num-i', 'num-j', 'num-m'];
+const outilsPosi = mod => ({calc: POSI_CALCUL.includes(mod) || /^(pct|prop|conv)-/.test(mod), conv: /^conv-/.test(mod)});
 function startPosi(choix){
   const themes = choix === 'tout' ? THEMES : THEMES.filter(t => t.id === choix);
   if(!themes.length) return go('');
-  const qs = themes.flatMap(t => t.modules.flatMap(m => questionsPosi(m).map(q => ({q, sec: `${t.title} · ${m.letter} ${m.title}`, secId: m.id, mod: m.id}))));
+  const qs = themes.flatMap(t => modulesPosi(t).flatMap(m => questionsPosi(m).map(q => ({q, sec: `${t.title} · ${m.letter} ${m.title}`, secId: m.id, mod: m.id}))));
   startRun({id: 'positionnement-' + choix, title: 'Quiz de positionnement', mode: 'test', posi: true, choix}, qs);
 }
 function resultatPosi(revoir){
+  VoletOutils.fermer();
   const posi = lirePosi();
   let titre = 'Tes conseils de travail';
   const fin = !revoir && run && run.posi;
@@ -1401,31 +1558,101 @@ function resultatPosi(revoir){
     noter('positionnement-' + run.choix, {type: 'Positionnement', titre: 'Positionnement : ' + lib, score: good, total: run.res.length, detail: detailDe(run.res), duree: Date.now() - run.debut});
     titre = `Résultat : ${good} / ${run.res.length}`;
   }
-  const themes = THEMES.filter(t => t.modules.some(m => posi[m.id]));
+  const themes = THEMES.filter(t => modulesPosi(t).some(m => posi[m.id]));
   if(!themes.length) return viewPosiIntro();
   const compte = {Acquis: 0, 'À survoler': 0, 'À travailler': 0};
-  themes.forEach(t => t.modules.forEach(m => { if(posi[m.id]) compte[verdict(posi[m.id].n, posi[m.id].t).court]++; }));
+  themes.forEach(t => modulesPosi(t).forEach(m => { if(posi[m.id]) compte[verdict(posi[m.id].n, posi[m.id].t).court]++; }));
   app.innerHTML = `<a class="crumb" href="#">← Le positionnement</a>
     <section class="qcard"><div class="kicker">Quiz de positionnement</div><h1 style="font-size:1.6rem;margin-bottom:.6rem">${esc(titre)}</h1>
-      <p>✅ <b>${compte.Acquis}</b> cours acquis · 👀 <b>${compte['À survoler']}</b> à survoler · 📘 <b>${compte['À travailler']}</b> à travailler.</p>
+      <p>✅ <b>${compte.Acquis}</b> cours acquis${compte['À survoler'] ? ` · 👀 <b>${compte['À survoler']}</b> à survoler` : ''} · 📘 <b>${compte['À travailler']}</b> à travailler.</p>
       <p class="hint">Commence par les cours « à travailler ». Le conseil s’affiche aussi en haut de chaque cours.</p></section>
-    ${themes.map(t => `<h2 class="sect">${esc(t.title)}</h2><div class="series">${t.modules.map(m => { const x = posi[m.id];
+    ${themes.map(t => `<h2 class="sect">${esc(t.title)}</h2><div class="series">${modulesPosi(t).map(m => { const x = posi[m.id];
       if(!x) return `<div class="srow"><div><h3>${esc(m.letter)} · ${esc(m.title)}</h3><small>Pas encore positionné</small></div><span class="badge">—</span></div>`;
       const v = verdict(x.n, x.t);
       return `<a class="srow" ${vers(coursDe(m.id))}><div><h3>${esc(m.letter)} · ${esc(m.title)}</h3><small>${v.icone} ${esc(v.texte)}</small></div><span class="badge ${v.cls}">${v.court} ${x.n}/${x.t}</span></a>`; }).join('')}</div>`).join('')}
     ${fin ? `<details class="qcard" style="margin-top:1rem"><summary>Voir mes réponses</summary>${missedList(run.res) || '<p>Toutes les réponses sont justes.</p>'}</details>` : ''}`;
   app.focus();
 }
+/* ---------- la calculatrice (et le convertisseur) du positionnement ----------
+   Un volet à droite, à côté de la question ; il ne propose que les outils autorisés pour la question en cours. */
+// Calcul d'une expression tapée : + − × ÷, parenthèses, virgule et % (12 % = 0,12). Aucune évaluation de code.
+function calculer(texte){
+  const t = String(texte).replace(/\s/g, '').replace(/,/g, '.').replace(/[x×*]/g, '×').replace(/[/:÷]/g, '÷').replace(/[−–]/g, '-');
+  let i = 0;
+  const nombre = () => { const m = t.slice(i).match(/^\d+(\.\d*)?|^\.\d+/); if(!m) throw 0; i += m[0].length; let v = parseFloat(m[0]); if(t[i] === '%'){ i++; v /= 100; } return v; };
+  const facteur = () => {
+    if(t[i] === '-'){ i++; return -facteur(); }
+    if(t[i] === '+'){ i++; return facteur(); }
+    if(t[i] === '('){ i++; const v = somme(); if(t[i] !== ')') throw 0; i++; if(t[i] === '%'){ i++; return v / 100; } return v; }
+    return nombre();
+  };
+  const produit = () => { let v = facteur(); while(t[i] === '×' || t[i] === '÷'){ const o = t[i++], w = facteur(); if(o === '÷' && w === 0) throw 'zéro'; v = o === '×' ? v * w : v / w; } return v; };
+  const somme = () => { let v = produit(); while(t[i] === '+' || t[i] === '-'){ const o = t[i++], w = produit(); v = o === '+' ? v + w : v - w; } return v; };
+  try{ if(!t) return null; const v = somme(); if(i !== t.length) return null; return v; }catch(e){ return e === 'zéro' ? 'zéro' : null; }
+}
+const VoletOutils = (() => {
+  let volet, onglets, corps, mod = null, ouvert = false, onglet = 'calc', convDe = null;
+  function creer(){
+    volet = document.createElement('aside');
+    volet.className = 'volet a-cote'; volet.inert = true; volet.setAttribute('aria-label', 'Outils autorisés');
+    volet.innerHTML = `<div class="volet-tete"><b>Outils autorisés</b><button type="button" class="volet-fermer" aria-label="Fermer">✕</button></div>
+      <div class="niveaux tv-choix outils-onglets" role="group" aria-label="Outil"></div>
+      <div class="outil-calc"><div class="calc">
+        <label class="sr" for="calc-e">Calcul</label><input id="calc-e" class="field calc-ecran" autocomplete="off" spellcheck="false" inputmode="none" placeholder="0">
+        <div class="calc-res" aria-live="polite"></div>
+        <div class="calc-touches">${['C', '⌫', '(', ')', '7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '0', ',', '%', '+'].map(k => `<button type="button" data-k="${k}" class="${/[÷×−+=]/.test(k) ? 'op' : /[C⌫()%]/.test(k) ? 'fn' : ''}">${k}</button>`).join('')}<button type="button" data-k="=" class="egal">=</button></div>
+        <p class="hint">Tu peux aussi taper au clavier : 12,5 × 4 ou 250 × 20 %.</p></div></div>
+      <div class="outil-conv tool" id="w-conv"></div>`;
+    document.body.append(volet);
+    onglets = volet.querySelector('.outils-onglets');
+    const e = volet.querySelector('#calc-e'), res = volet.querySelector('.calc-res');
+    const maj = () => { const v = calculer(e.value); res.textContent = v === null ? '' : v === 'zéro' ? 'On ne divise pas par 0.' : '= ' + ecrireNb(v, 6); };
+    e.addEventListener('input', maj);
+    e.addEventListener('keydown', ev => { if(ev.key === 'Enter'){ ev.preventDefault(); egal(); } });
+    const egal = () => { const v = calculer(e.value); if(typeof v === 'number'){ e.value = ecrireNb(v, 6).replace(/\s/g, ''); maj(); } };
+    volet.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.k;
+      if(k === 'C') e.value = ''; else if(k === '⌫') e.value = e.value.slice(0, -1); else if(k === '=') return egal(); else e.value += k;
+      maj();
+    }));
+    volet.querySelector('.volet-fermer').addEventListener('click', () => afficher(false));
+    document.addEventListener('keydown', ev => { if(ev.key === 'Escape' && ouvert) afficher(false); });
+  }
+  function afficher(oui, quoi, curseur = true){
+    if(!volet) creer();
+    if(quoi) onglet = quoi;
+    ouvert = oui; volet.classList.toggle('ouvert', oui); volet.inert = !oui;
+    const o = outilsPosi(mod);
+    if(onglet === 'conv' && !o.conv) onglet = 'calc';
+    onglets.innerHTML = [o.calc ? ['calc', '🧮 Calculatrice'] : null, o.conv ? ['conv', '🔄 Convertisseur'] : null].filter(Boolean)
+      .map(([k, n]) => `<button type="button" data-o="${k}" aria-pressed="${k === onglet}">${n}</button>`).join('');
+    onglets.querySelectorAll('[data-o]').forEach(b => b.addEventListener('click', () => afficher(true, b.dataset.o)));
+    volet.querySelector('.outil-calc').hidden = onglet !== 'calc';
+    volet.querySelector('.outil-conv').hidden = onglet !== 'conv';
+    // Le convertisseur se règle sur la grandeur de la question.
+    if(o.conv && convDe !== mod){ convDe = mod; mountConv(mod); }
+    if(oui && curseur) (onglet === 'calc' ? volet.querySelector('#calc-e') : volet.querySelector('.volet-fermer')).focus({preventScroll: true});
+  }
+  // À chaque question : les boutons ouvrent le volet ; une question sans outil autorisé le referme.
+  function question(m){
+    mod = m;
+    const o = outilsPosi(m);
+    app.querySelectorAll('[data-outil]').forEach(b => b.addEventListener('click', () => afficher(true, b.dataset.outil)));
+    if(ouvert){ if(o.calc || o.conv) afficher(true, null, false); else afficher(false); }
+  }
+  return {question, fermer: () => volet && afficher(false)};
+})();
+
 function viewPosiIntro(){
-  const posi = lirePosi(), fait = t => t.modules.filter(m => posi[m.id]).length, nb = t => t.modules.length * 2;
+  const posi = lirePosi(), fait = t => modulesPosi(t).filter(m => posi[m.id]).length, nb = t => modulesPosi(t).length;
   app.innerHTML = `<section class="qcard"><div class="kicker">Par où commencer ?</div><h1 style="font-size:1.7rem;margin-bottom:.6rem">Quiz de positionnement</h1>
-      <p>Deux questions par cours, pour savoir ce que tu sais déjà. À la fin, chaque cours reçoit un conseil :</p>
-      <ul class="max"><li>✅ <b>Acquis</b> (2 bonnes réponses) : tu peux passer ce cours.</li><li>👀 <b>À survoler</b> (1 bonne réponse) : relis l’essentiel.</li><li>📘 <b>À travailler</b> (0 bonne réponse) : suis le cours en entier.</li></ul>
-      <p>Pas de correction pendant le quiz : réponds comme tu peux, sans calculatrice, avec un brouillon. Tu peux tout faire d’un coup ou thème par thème.</p>
+      <p>Une question par cours, sur des situations de la vie courante et du travail, pour savoir ce que tu sais déjà. À la fin, chaque cours reçoit un conseil :</p>
+      <ul class="max"><li>✅ <b>Acquis</b> : tu peux passer ce cours.</li><li>📘 <b>À travailler</b> : suis le cours, puis fais les séries.</li></ul>
+      <p>Pas de correction pendant le quiz. Prends un brouillon. Pour les calculs longs, les pourcentages, la proportionnalité et les conversions, une <b>calculatrice</b> (et un <b>convertisseur</b> pour les conversions) s’ouvre à côté de la question. Tu peux tout faire d’un coup ou thème par thème.</p>
       <div class="actions"><a class="btn" href="#posi-tout">Tout le positionnement (${THEMES.reduce((a, t) => a + nb(t), 0)} questions)</a>
       ${Object.keys(posi).length ? '<a class="btn ghost" href="#resultats">Voir mes conseils</a>' : ''}</div></section>
     <h2 class="sect">Ou un thème à la fois</h2>
-    <div class="series">${THEMES.map(t => `<a class="srow" href="#posi-${t.id}"><div><h3>${esc(t.title)}</h3><small><span class="n">${nb(t)}</span> questions · ${t.modules.length} cours</small></div><span class="badge ${fait(t) === t.modules.length ? 'ok' : ''}">${fait(t) ? (fait(t) === t.modules.length ? 'Fait' : `${fait(t)}/${t.modules.length}`) : 'À faire'}</span></a>`).join('')}</div>`;
+    <div class="series">${THEMES.map(t => `<a class="srow" href="#posi-${t.id}"><div><h3>${esc(t.title)}</h3><small><span class="n">${nb(t)}</span> question${nb(t) > 1 ? 's' : ''} · ${modulesPosi(t).length} cours</small></div><span class="badge ${fait(t) === modulesPosi(t).length ? 'ok' : ''}">${fait(t) ? (fait(t) === modulesPosi(t).length ? 'Fait' : `${fait(t)}/${modulesPosi(t).length}`) : 'À faire'}</span></a>`).join('')}</div>`;
 }
 
 /* ---------- routage par le hash ---------- */
@@ -1442,4 +1669,5 @@ function route(){
   if(!/^(serie-|test$|posi-)/.test(h)) app.focus({preventScroll: true});
 }
 window.addEventListener('hashchange', route);
+if(MOD && FAMILLE_DU_MODULE[MOD.id] && (PAGE.type === 'cours' || PAGE.type === 'exercices')) installerVolet(FAMILLE_DU_MODULE[MOD.id], PAGE.type === 'cours');
 route();

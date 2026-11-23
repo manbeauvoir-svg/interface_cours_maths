@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bataille de fractions</title>
-<link rel="stylesheet" href="livret/polices/polices.css?v=202611131323">
-<link rel="stylesheet" href="numeration/numeration.css?v=202611131323">
-<link rel="stylesheet" href="jeux/jeux.css?v=202611131323">
+<link rel="stylesheet" href="livret/polices/polices.css?v=202611231017">
+<link rel="stylesheet" href="numeration/numeration.css?v=202611231017">
+<link rel="stylesheet" href="jeux/jeux.css?v=202611231017">
 <style>
 .duel{display:grid;grid-template-columns:1fr auto 1fr;gap:.8rem;align-items:center;margin:.6rem 0 1rem}
 .carte-b{min-height:7rem;border:3px solid var(--line);border-radius:.9rem;background:var(--surface);color:var(--ink);font:700 2rem var(--f-num);cursor:pointer;display:grid;place-items:center;padding:.5rem}
@@ -14,13 +14,15 @@
 .carte-b .fr{font-size:2rem}
 .egal{min-width:3.6rem;min-height:3.6rem;border:2px solid var(--line);border-radius:.6rem;background:var(--surface);color:var(--ink);font:700 1.6rem var(--f-num);cursor:pointer}
 .egal.ok{border-color:var(--ok);background:var(--ok-soft)} .egal.bad{border-color:var(--bad);background:var(--bad-soft)}
+.illu{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;margin:.6rem 0}.illu svg{display:block}.parts{display:inline-flex;gap:.3rem;flex-wrap:wrap}
 </style>
 </head>
 <body>
 <div class="wrap" id="wrap"></div>
-<script src="livret/export-resultat.js?v=202611131323"></script>
-<script src="livret/resultat-activite.js?v=202611131323"></script>
-<script src="jeux/jeux.js?v=202611131323"></script>
+<script src="livret/export-resultat.js?v=202611231017"></script>
+<script src="livret/resultat-activite.js?v=202611231017"></script>
+<script src="jeux/jeux.js?v=202611231017"></script>
+<script src="numeration/parts.js?v=202611231017"></script>
 <script>
 /* Deux nombres s'affrontent : touche le plus grand (ou « = » s'ils sont égaux). Une manche compte 12 duels. */
 const zone = Jeu.page({lettre: '½', titre: 'Bataille de fractions', consigne: 'Touche la carte qui porte le <b>plus grand</b> nombre. S’ils sont égaux, touche <b>=</b>. Une manche compte 12 duels.'});
@@ -28,7 +30,7 @@ const {hasard: h, choisir} = Jeu;
 const fr = (n, d) => `<span class="fr"><i>${n}</i><i>${d}</i></span>`;
 const pgcd = (a, b) => b ? pgcd(b, a % b) : a;
 // Un nombre : sa valeur, son affichage, et sa lecture en décimal pour l'explication.
-const F = (n, d) => ({v: n / d, html: fr(n, d), txt: `${n}/${d}`});
+const F = (n, d) => ({v: n / d, html: fr(n, d), txt: `${n}/${d}`, n, d});
 const DEC = x => ({v: x, html: Jeu.nb(String(x).replace('.', ',')), txt: Jeu.nb(String(x).replace('.', ','))});
 const PCT = p => ({v: p / 100, html: `${p} %`, txt: `${p} %`});
 const NIVEAUX = [
@@ -75,6 +77,8 @@ function jouer(choix){
   ['g', 'd', 'eq'].forEach(c => Jeu.$(c).disabled = true);
   const dec = x => Jeu.nb(String(Math.round(x.v * 1000) / 1000).replace('.', ','));
   Jeu.message(Jeu.$('msg'), ok ? 'ok' : 'bad', ok ? 'Gagné !' : 'Perdu', `En décimal : ${Jeu.esc(duel[0].txt)} = ${dec(duel[0])}${Math.round(duel[0].v * 1000) !== duel[0].v * 1000 ? ' environ' : ''} et ${Jeu.esc(duel[1].txt)} = ${dec(duel[1])}${Math.round(duel[1].v * 1000) !== duel[1].v * 1000 ? ' environ' : ''}.`);
+  // Deux fractions à petits dénominateurs : on les montre en pizzas.
+  if(duel.every(x => x.d && x.d <= 12 && x.n <= 3 * x.d)) Jeu.$('msg').querySelector('.fb').insertAdjacentHTML('beforeend', `<div class="illu">${duel.map(x => Parts.dessin(x.n, x.d, 'pizza', 80) + `<span>${x.html}</span>`).join('')}</div>`);
   score.partie(ok, `${duel[0].txt} ou ${duel[1].txt}`, {g: duel[0].txt, d: duel[1].txt, eq: 'égaux'}[choix], {g: duel[0].txt, d: duel[1].txt, eq: 'égaux'}[bonne]);
   Jeu.$('suite').textContent = n === 12 ? 'Voir le résultat' : 'Duel suivant'; Jeu.$('suite').hidden = false; Jeu.$('suite').focus();
 }

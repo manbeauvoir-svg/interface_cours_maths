@@ -125,7 +125,7 @@ const DATA = {
     {"t": "text", "p": "Une palette contient 1 248 bouteilles, en cartons de 10. Combien de cartons sont pleins ?", "a": ["124"], "k": "num", "why": "Le nombre de dizaines de 1 248 est 124 : 124 cartons pleins, et 8 bouteilles en plus.", "hint": ""},
     {"t": "pick", "p": "Sur le bon de livraison, le poids est de 1 254,375 kg. Touche le chiffre des centièmes.", "n": "1 254,375", "a": 5, "why": "Après la virgule : 3 dixièmes, 7 centièmes, 5 millièmes."},
     {"t": "choice", "p": "Le chiffre d’affaires de l’entreprise est de 2 450 000 €. Que représente le chiffre 2 ?", "o": ["unités", "dizaines", "centaines", "unités de mille", "dizaines de mille", "centaines de mille", "unités de million"], "c": [6], "multi": false, "why": "2 450 000 : le 2 est à la 7e place en partant de la droite, celle des unités de million."},
-    {"t": "text", "p": "Écris lisiblement le budget annuel de l’atelier : 1250000", "a": ["1 250 000"], "k": "spaced", "why": "Par groupes de 3 en partant de la droite : 1 250 000 (un million deux cent cinquante mille).", "hint": ""},
+    {"t": "text", "p": "Écris lisiblement le budget annuel de l’atelier : 1250000", "a": ["1 250 000"], "k": "spaced", "why": "Par groupes de 3 en partant de la droite : 1 250 000 (un million deux-cent-cinquante-mille).", "hint": ""},
     {"t": "text", "p": "Le logiciel de caisse affiche 0012,500. Réécris ce nombre sans les zéros inutiles.", "a": ["12,5"], "k": "exact", "why": "Les zéros devant la partie entière et à la fin de la partie décimale sont inutiles : 12,5.", "hint": ""},
     {"t": "sym", "p": "Un colis pèse 12,500 kg sur la balance et 12,5 kg sur l’étiquette. Est-ce le même poids ?", "l": "12,500", "r": "12,5", "set": ["=", "≠"], "a": "=", "why": "12,500 = 12,5 : les zéros à la fin de la partie décimale ne changent rien."},
     {"t": "text", "p": "Je suis le nombre d’heures travaillées en un an : 1 unité de mille, 6 centaines et 7 unités. Qui suis-je ?", "a": ["1607"], "k": "num", "why": "1 000 + 600 + 7 = 1 607 heures. Aucune dizaine : on écrit un 0 à sa place.", "hint": ""},
@@ -133,111 +133,113 @@ const DATA = {
    ]}
   ]},
   {"id": "num-b", "letter": "B", "title": "Écriture en lettres", "series": [
-   {"id": "num-b-1", "title": "Les règles d’écriture", "intro": "Vingt et cent, mille, million et milliard : trois règles à retenir.", "q": [
-    {"t": "choice", "p": "Comment écrit-on 80 ?", "o": ["quatre-vingts", "quatre-vingt", "quatre vingt s"], "c": [0], "multi": false, "why": "Vingt s’accorde quand il est multiplié et qu’aucun nombre ne le suit : quatre-vingts."},
-    {"t": "choice", "p": "Comment écrit-on 82 ?", "o": ["quatre-vingts-deux", "quatre-vingt-deux", "quatre vingt deux"], "c": [1], "multi": false, "why": "Suivi d’un autre nombre, quatre-vingt ne prend pas de s."},
-    {"t": "choice", "p": "Comment écrit-on 21 ?", "o": ["vingt et un", "vingt-un", "vingt un"], "c": [0], "multi": false, "why": "Avec un, on écrit « et » : vingt et un, trente et un… sauf quatre-vingt-un."},
-    {"t": "choice", "p": "Comment écrit-on 81 ?", "o": ["quatre-vingt et un", "quatre-vingt-un", "quatre-vingts-un"], "c": [1], "multi": false, "why": "Pour 81, pas de « et » : quatre-vingt-un."},
-    {"t": "choice", "p": "Comment écrit-on 400 ?", "o": ["quatre cent", "quatre cents", "quatres cents"], "c": [1], "multi": false, "why": "Cent s’accorde quand il est multiplié et qu’aucun nombre ne le suit."},
-    {"t": "choice", "p": "Comment écrit-on 415 ?", "o": ["quatre cent quinze", "quatre cents quinze", "quatre cent-quinze"], "c": [0], "multi": false, "why": "Cent est suivi de « quinze » : il reste invariable."},
-    {"t": "choice", "p": "Comment écrit-on 3 000 ?", "o": ["trois milles", "trois mille", "trois mil"], "c": [1], "multi": false, "why": "Mille est toujours invariable."},
-    {"t": "choice", "p": "Comment écrit-on 200 000 ?", "o": ["deux cents mille", "deux cent mille", "deux cent milles"], "c": [1], "multi": false, "why": "Cent est suivi de « mille », un nombre : pas de s."},
-    {"t": "choice", "p": "Comment écrit-on 3 000 000 ?", "o": ["trois million", "trois millions", "trois milles millions"], "c": [1], "multi": false, "why": "Million et milliard sont des noms : ils prennent un s au pluriel."},
-    {"t": "choice", "p": "Comment écrit-on 10 000 000 000 ?", "o": ["dix milliard", "dix milliards", "dix mille millions"], "c": [1], "multi": false, "why": "Dix milliards : milliard prend un s au pluriel."}
+   {"id": "num-b-1", "title": "Les règles d’écriture", "intro": "Vingt et cent, mille, million et milliard, et les tirets : les règles à retenir.", "q": [
+    {"t": "choice", "p": "Comment écrit-on 80 ?", "o": ["quatre-vingts", "quatre-vingt", "quatre vingts"], "c": [0], "multi": false, "why": "Vingt prend un s quand il est multiplié et termine le nombre : quatre-vingts. Et un tiret entre les mots."},
+    {"t": "choice", "p": "Comment écrit-on 82 ?", "o": ["quatre-vingts-deux", "quatre-vingt-deux", "quatre vingt deux"], "c": [1], "multi": false, "why": "Suivi d’un autre nombre, quatre-vingt ne prend pas de s. Un tiret entre chaque mot : quatre-vingt-deux."},
+    {"t": "choice", "p": "Comment écrit-on 21 ?", "o": ["vingt-et-un", "vingt-un", "vingts-et-un"], "c": [0], "multi": false, "why": "Pour 21, 31, 41, 51, 61 et 71, on dit « et », relié par des tirets : vingt-et-un, trente-et-un…"},
+    {"t": "choice", "p": "Comment écrit-on 71 ?", "o": ["soixante-et-onze", "soixante-onze", "soixante et onze"], "c": [0], "multi": false, "why": "71 se dit « soixante et onze », et avec la règle de 1990 on met des tirets partout : soixante-et-onze."},
+    {"t": "choice", "p": "Comment écrit-on 81 ?", "o": ["quatre-vingt-et-un", "quatre-vingt-un", "quatre-vingts-un"], "c": [1], "multi": false, "why": "Pour 81, pas de « et » : quatre-vingt-un."},
+    {"t": "choice", "p": "Comment écrit-on 400 ?", "o": ["quatre-cent", "quatre-cents", "quatres-cents"], "c": [1], "multi": false, "why": "Cent prend un s quand il est multiplié et termine le nombre : quatre-cents."},
+    {"t": "choice", "p": "Comment écrit-on 415 ?", "o": ["quatre-cent-quinze", "quatre-cents-quinze", "quatre cent quinze"], "c": [0], "multi": false, "why": "Cent est suivi de « quinze » : pas de s. Et des tirets entre tous les mots : quatre-cent-quinze."},
+    {"t": "choice", "p": "Comment écrit-on 3 000 ?", "o": ["trois-milles", "trois-mille", "trois mille"], "c": [1], "multi": false, "why": "Mille ne prend jamais de s, et on le relie par un tiret : trois-mille."},
+    {"t": "choice", "p": "Comment écrit-on 200 000 ?", "o": ["deux-cents-mille", "deux-cent-mille", "deux-cent-milles"], "c": [1], "multi": false, "why": "Cent est suivi de « mille » : pas de s ; mille est invariable. Des tirets partout : deux-cent-mille."},
+    {"t": "choice", "p": "Comment écrit-on 3 000 000 ?", "o": ["trois-millions", "trois millions", "trois million"], "c": [1], "multi": false, "why": "Million et milliard sont des noms : ils prennent un s au pluriel, et on ne met pas de tiret autour."},
+    {"t": "choice", "p": "Comment écrit-on 10 000 000 000 ?", "o": ["dix-milliards", "dix milliards", "dix milliard"], "c": [1], "multi": false, "why": "Milliard est un nom : un s au pluriel, et pas de tiret autour."},
+    {"t": "choice", "p": "Comment écrit-on 1 250 000 ?", "o": ["un million deux-cent-cinquante-mille", "un-million-deux-cent-cinquante-mille", "un million deux cent cinquante mille"], "c": [0], "multi": false, "why": "Des tirets entre les mots de « deux-cent-cinquante-mille », mais pas autour de « million », qui est un nom."}
    ]},
-   {"id": "num-b-2", "title": "Écrire en lettres", "intro": "Tape le nombre en lettres. Les accents, les majuscules et les tirets ne sont pas contrôlés. L’orthographe des mots l’est.", "q": [
-    {"t": "text", "p": "Écris en lettres : 60 809", "a": ["soixante mille huit cent neuf"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Écris en lettres : 540 000", "a": ["cinq cent quarante mille"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Écris en lettres : 4 251 030", "a": ["quatre millions deux cent cinquante et un mille trente"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Écris en lettres : 18 025", "a": ["dix-huit mille vingt-cinq"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Écris en lettres : 175 039", "a": ["cent soixante-quinze mille trente-neuf"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Écris en lettres : 12 005 402", "a": ["douze millions cinq mille quatre cent deux"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Écris en lettres : 2 043", "a": ["deux mille quarante-trois"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Écris en lettres : 14 105", "a": ["quatorze mille cent cinq"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Écris en lettres : 5 380", "a": ["cinq mille trois cent quatre-vingts"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Écris en lettres : 1 259", "a": ["mille deux cent cinquante-neuf"], "k": "words", "euro": false, "why": "", "hint": ""}
+   {"id": "num-b-2", "title": "Écrire en lettres", "intro": "Tape le nombre en lettres. Les accents et les majuscules ne sont pas contrôlés. Les tirets le sont : un tiret entre tous les mots du nombre, « et » compris, mais pas autour de million et milliard.", "q": [
+    {"t": "text", "p": "Écris en lettres : 60 809", "a": ["soixante-mille-huit-cent-neuf"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Écris en lettres : 540 000", "a": ["cinq-cent-quarante-mille"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Écris en lettres : 4 251 030", "a": ["quatre millions deux-cent-cinquante-et-un-mille-trente"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Écris en lettres : 18 025", "a": ["dix-huit-mille-vingt-cinq"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Écris en lettres : 175 039", "a": ["cent-soixante-quinze-mille-trente-neuf"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Écris en lettres : 12 005 402", "a": ["douze millions cinq-mille-quatre-cent-deux"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Écris en lettres : 2 043", "a": ["deux-mille-quarante-trois"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Écris en lettres : 14 105", "a": ["quatorze-mille-cent-cinq"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Écris en lettres : 5 380", "a": ["cinq-mille-trois-cent-quatre-vingts"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Écris en lettres : 1 259", "a": ["mille-deux-cent-cinquante-neuf"], "k": "words", "euro": false, "why": "", "hint": ""}
    ]},
    {"id": "num-b-3", "title": "Les montants en euros", "intro": "Écris chaque montant en lettres. Tu peux ajouter « euros » ou non.", "q": [
     {"t": "text", "p": "Gants – écris le montant en lettres : 48 €", "a": ["quarante-huit"], "k": "words", "euro": true, "why": "", "hint": ""},
     {"t": "text", "p": "Écharpe – écris le montant en lettres : 35 €", "a": ["trente-cinq"], "k": "words", "euro": true, "why": "", "hint": ""},
-    {"t": "text", "p": "Chaussures – écris le montant en lettres : 128 €", "a": ["cent vingt-huit"], "k": "words", "euro": true, "why": "", "hint": ""},
-    {"t": "text", "p": "Manteau – écris le montant en lettres : 224 €", "a": ["deux cent vingt-quatre"], "k": "words", "euro": true, "why": "", "hint": ""},
-    {"t": "text", "p": "Pull – écris le montant en lettres : 61 €", "a": ["soixante et un"], "k": "words", "euro": true, "why": "", "hint": ""},
-    {"t": "text", "p": "Robe – écris le montant en lettres : 136 €", "a": ["cent trente-six"], "k": "words", "euro": true, "why": "", "hint": ""},
-    {"t": "text", "p": "Un loyer – écris le montant en lettres : 8 430 €", "a": ["huit mille quatre cent trente"], "k": "words", "euro": true, "why": "", "hint": ""},
-    {"t": "text", "p": "Un prêt – écris le montant en lettres : 125 000 €", "a": ["cent vingt-cinq mille"], "k": "words", "euro": true, "why": "", "hint": ""},
-    {"t": "text", "p": "Un appartement – écris le montant en lettres : 3 640 500 €", "a": ["trois millions six cent quarante mille cinq cents"], "k": "words", "euro": true, "why": "", "hint": ""},
-    {"t": "text", "p": "Une facture – écris le montant en lettres : 29 085 €", "a": ["vingt-neuf mille quatre-vingt-cinq"], "k": "words", "euro": true, "why": "", "hint": ""},
-    {"t": "text", "p": "Un salaire annuel – écris le montant en lettres : 200 080 €", "a": ["deux cent mille quatre-vingts"], "k": "words", "euro": true, "why": "", "hint": ""}
+    {"t": "text", "p": "Chaussures – écris le montant en lettres : 128 €", "a": ["cent-vingt-huit"], "k": "words", "euro": true, "why": "", "hint": ""},
+    {"t": "text", "p": "Manteau – écris le montant en lettres : 224 €", "a": ["deux-cent-vingt-quatre"], "k": "words", "euro": true, "why": "", "hint": ""},
+    {"t": "text", "p": "Pull – écris le montant en lettres : 61 €", "a": ["soixante-et-un"], "k": "words", "euro": true, "why": "", "hint": ""},
+    {"t": "text", "p": "Robe – écris le montant en lettres : 136 €", "a": ["cent-trente-six"], "k": "words", "euro": true, "why": "", "hint": ""},
+    {"t": "text", "p": "Un loyer – écris le montant en lettres : 8 430 €", "a": ["huit-mille-quatre-cent-trente"], "k": "words", "euro": true, "why": "", "hint": ""},
+    {"t": "text", "p": "Un prêt – écris le montant en lettres : 125 000 €", "a": ["cent-vingt-cinq-mille"], "k": "words", "euro": true, "why": "", "hint": ""},
+    {"t": "text", "p": "Un appartement – écris le montant en lettres : 3 640 500 €", "a": ["trois millions six-cent-quarante-mille-cinq-cents"], "k": "words", "euro": true, "why": "", "hint": ""},
+    {"t": "text", "p": "Une facture – écris le montant en lettres : 29 085 €", "a": ["vingt-neuf-mille-quatre-vingt-cinq"], "k": "words", "euro": true, "why": "", "hint": ""},
+    {"t": "text", "p": "Un salaire annuel – écris le montant en lettres : 200 080 €", "a": ["deux-cent-mille-quatre-vingts"], "k": "words", "euro": true, "why": "", "hint": ""}
    ]},
    {"id": "num-b-4", "title": "Écrire en chiffres", "intro": "Tu peux taper les espaces ou non. Pense aux zéros qui tiennent la place.", "q": [
     {"t": "text", "p": "Écris en chiffres : quatre-vingt-onze", "a": ["91"], "k": "num", "why": "quatre-vingt-onze s’écrit 91.", "hint": ""},
-    {"t": "text", "p": "Écris en chiffres : trente et un", "a": ["31"], "k": "num", "why": "trente et un s’écrit 31.", "hint": ""},
-    {"t": "text", "p": "Écris en chiffres : cent vingt-cinq", "a": ["125"], "k": "num", "why": "cent vingt-cinq s’écrit 125.", "hint": ""},
-    {"t": "text", "p": "Écris en chiffres : deux cent trente-deux", "a": ["232"], "k": "num", "why": "deux cent trente-deux s’écrit 232.", "hint": ""},
-    {"t": "text", "p": "Écris en chiffres : un million cinq cent mille", "a": ["1500000"], "k": "num", "why": "un million cinq cent mille s’écrit 1 500 000.", "hint": ""},
-    {"t": "text", "p": "Écris en chiffres : cinq mille trois cent quatre-vingts", "a": ["5380"], "k": "num", "why": "cinq mille trois cent quatre-vingts s’écrit 5 380.", "hint": ""},
-    {"t": "text", "p": "Écris en chiffres : deux mille trois cent quatre", "a": ["2304"], "k": "num", "why": "deux mille trois cent quatre s’écrit 2 304.", "hint": ""},
-    {"t": "text", "p": "Écris en chiffres : quatorze mille cent cinq", "a": ["14105"], "k": "num", "why": "quatorze mille cent cinq s’écrit 14 105.", "hint": ""},
-    {"t": "text", "p": "Écris en chiffres : deux mille quarante-trois", "a": ["2043"], "k": "num", "why": "deux mille quarante-trois s’écrit 2 043.", "hint": ""},
-    {"t": "text", "p": "Écris en chiffres : deux milliards neuf cents millions trois cent quatre-vingts", "a": ["2900000380"], "k": "num", "why": "deux milliards neuf cents millions trois cent quatre-vingts s’écrit 2 900 000 380.", "hint": ""},
-    {"t": "text", "p": "Écris en chiffres : vingt-huit virgule douze millièmes", "a": ["28,012"], "k": "num", "why": "vingt-huit virgule douze millièmes s’écrit 28,012.", "hint": ""},
-    {"t": "text", "p": "Écris en chiffres : cent deux virgule un dixième", "a": ["102,1"], "k": "num", "why": "cent deux virgule un dixième s’écrit 102,1.", "hint": ""},
-    {"t": "text", "p": "Écris en chiffres : huit cent dix virgule zéro neuf", "a": ["810,09"], "k": "num", "why": "huit cent dix virgule zéro neuf s’écrit 810,09.", "hint": ""},
-    {"t": "text", "p": "Écris en chiffres : zéro virgule sept millièmes", "a": ["0,007"], "k": "num", "why": "zéro virgule sept millièmes s’écrit 0,007.", "hint": ""}
+    {"t": "text", "p": "Écris en chiffres : trente-et-un", "a": ["31"], "k": "num", "why": "trente-et-un s’écrit 31.", "hint": ""},
+    {"t": "text", "p": "Écris en chiffres : cent-vingt-cinq", "a": ["125"], "k": "num", "why": "cent-vingt-cinq s’écrit 125.", "hint": ""},
+    {"t": "text", "p": "Écris en chiffres : deux-cent-trente-deux", "a": ["232"], "k": "num", "why": "deux-cent-trente-deux s’écrit 232.", "hint": ""},
+    {"t": "text", "p": "Écris en chiffres : un million cinq-cent-mille", "a": ["1500000"], "k": "num", "why": "un million cinq-cent-mille s’écrit 1 500 000.", "hint": ""},
+    {"t": "text", "p": "Écris en chiffres : cinq-mille-trois-cent-quatre-vingts", "a": ["5380"], "k": "num", "why": "cinq-mille-trois-cent-quatre-vingts s’écrit 5 380.", "hint": ""},
+    {"t": "text", "p": "Écris en chiffres : deux-mille-trois-cent-quatre", "a": ["2304"], "k": "num", "why": "deux-mille-trois-cent-quatre s’écrit 2 304.", "hint": ""},
+    {"t": "text", "p": "Écris en chiffres : quatorze-mille-cent-cinq", "a": ["14105"], "k": "num", "why": "quatorze-mille-cent-cinq s’écrit 14 105.", "hint": ""},
+    {"t": "text", "p": "Écris en chiffres : deux-mille-quarante-trois", "a": ["2043"], "k": "num", "why": "deux-mille-quarante-trois s’écrit 2 043.", "hint": ""},
+    {"t": "text", "p": "Écris en chiffres : deux milliards neuf-cents millions trois-cent-quatre-vingts", "a": ["2900000380"], "k": "num", "why": "deux milliards neuf-cents millions trois-cent-quatre-vingts s’écrit 2 900 000 380.", "hint": ""},
+    {"t": "text", "p": "Écris en chiffres : vingt-huit unités et douze millièmes", "a": ["28,012"], "k": "num", "why": "vingt-huit unités et douze millièmes s’écrit 28,012.", "hint": ""},
+    {"t": "text", "p": "Écris en chiffres : cent-deux unités et un dixième", "a": ["102,1"], "k": "num", "why": "cent-deux unités et un dixième s’écrit 102,1.", "hint": ""},
+    {"t": "text", "p": "Écris en chiffres : huit-cent-dix virgule zéro neuf", "a": ["810,09"], "k": "num", "why": "huit-cent-dix virgule zéro neuf s’écrit 810,09.", "hint": ""},
+    {"t": "text", "p": "Écris en chiffres : sept millièmes", "a": ["0,007"], "k": "num", "why": "sept millièmes s’écrit 0,007.", "hint": ""}
    ]},
-   {"id": "num-b-5", "title": "Les décimaux en lettres", "intro": "Deux façons de lire : « zéro virgule huit cent trente et un » ou « huit cent trente et un millièmes ».", "q": [
-    {"t": "text", "p": "Écris en lettres : 0,831 (dis « virgule » ou lis la partie décimale avec son rang)", "a": ["zéro virgule huit cent trente et un", "zéro virgule huit cent trente et un millièmes", "zéro unité et huit cent trente et un millièmes", "huit cent trente et un millièmes"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Écris en lettres : 92,358 (dis « virgule » ou lis la partie décimale avec son rang)", "a": ["quatre-vingt-douze virgule trois cent cinquante-huit", "quatre-vingt-douze virgule trois cent cinquante-huit millièmes", "quatre-vingt-douze unités et trois cent cinquante-huit millièmes"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Écris en lettres : 145,365 (dis « virgule » ou lis la partie décimale avec son rang)", "a": ["cent quarante-cinq virgule trois cent soixante-cinq", "cent quarante-cinq virgule trois cent soixante-cinq millièmes", "cent quarante-cinq unités et trois cent soixante-cinq millièmes"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Écris en lettres : 63,98 (dis « virgule » ou lis la partie décimale avec son rang)", "a": ["soixante-trois virgule quatre-vingt-dix-huit", "soixante-trois virgule quatre-vingt-dix-huit centièmes", "soixante-trois unités et quatre-vingt-dix-huit centièmes"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Écris en lettres : 1 060,15 (dis « virgule » ou lis la partie décimale avec son rang)", "a": ["mille soixante virgule quinze", "mille soixante virgule quinze centièmes", "mille soixante unités et quinze centièmes"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Écris en lettres : 28,012 (dis « virgule » ou lis la partie décimale avec son rang)", "a": ["vingt-huit virgule zéro douze", "vingt-huit virgule douze millièmes", "vingt-huit unités et douze millièmes"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Écris en lettres : 810,09 (dis « virgule » ou lis la partie décimale avec son rang)", "a": ["huit cent dix virgule zéro neuf", "huit cent dix virgule neuf centièmes", "huit cent dix unités et neuf centièmes"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Écris en lettres : 0,007 (dis « virgule » ou lis la partie décimale avec son rang)", "a": ["zéro virgule zéro zéro sept", "zéro virgule sept millièmes", "zéro unité et sept millièmes", "sept millièmes"], "k": "words", "euro": false, "why": "", "hint": ""}
+   {"id": "num-b-5", "title": "Les décimaux en lettres", "intro": "Deux façons de lire 0,831 : « zéro virgule huit-cent-trente-et-un » ou « huit-cent-trente-et-un millièmes ». Attention aux zéros : 28,012 se lit « vingt-huit virgule zéro douze ».", "q": [
+    {"t": "text", "p": "Écris en lettres : 0,831 (dis « virgule » ou lis la partie décimale avec son rang)", "a": ["zéro virgule huit-cent-trente-et-un", "zéro unité et huit-cent-trente-et-un millièmes", "huit-cent-trente-et-un millièmes"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Écris en lettres : 92,358 (dis « virgule » ou lis la partie décimale avec son rang)", "a": ["quatre-vingt-douze virgule trois-cent-cinquante-huit", "quatre-vingt-douze unités et trois-cent-cinquante-huit millièmes"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Écris en lettres : 145,365 (dis « virgule » ou lis la partie décimale avec son rang)", "a": ["cent-quarante-cinq virgule trois-cent-soixante-cinq", "cent-quarante-cinq unités et trois-cent-soixante-cinq millièmes"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Écris en lettres : 63,98 (dis « virgule » ou lis la partie décimale avec son rang)", "a": ["soixante-trois virgule quatre-vingt-dix-huit", "soixante-trois unités et quatre-vingt-dix-huit centièmes"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Écris en lettres : 1 060,15 (dis « virgule » ou lis la partie décimale avec son rang)", "a": ["mille-soixante virgule quinze", "mille-soixante unités et quinze centièmes"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Écris en lettres : 28,012 (dis « virgule » ou lis la partie décimale avec son rang)", "a": ["vingt-huit virgule zéro douze", "vingt-huit unités et douze millièmes"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Écris en lettres : 810,09 (dis « virgule » ou lis la partie décimale avec son rang)", "a": ["huit-cent-dix virgule zéro neuf", "huit-cent-dix unités et neuf centièmes"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Écris en lettres : 0,007 (dis « virgule » ou lis la partie décimale avec son rang)", "a": ["zéro virgule zéro zéro sept", "zéro unité et sept millièmes", "sept millièmes"], "k": "words", "euro": false, "why": "", "hint": ""}
    ]},
    {"id": "num-b-6", "title": "Qui suis-je ? en lettres", "intro": "Retrouve le nombre, puis écris-le en lettres.", "q": [
-    {"t": "choice", "p": "Trente-cinq millions sept cent soixante-quinze mille huit cent quatre-vingt-douze s’écrit :", "o": ["35 765 892", "35 775 882", "35 775 892"], "c": [2], "multi": false, "why": "35 millions, 775 mille, 892."},
-    {"t": "choice", "p": "102 458 602 s’écrit :", "o": ["cent douze millions quatre cent cinquante-huit mille six cent deux", "cent deux millions quatre cent cinquante-huit mille six cent deux", "cent deux millions quatre cent cinquante-huit mille soixante-deux"], "c": [1], "multi": false, "why": "102 millions, 458 mille, 602."},
-    {"t": "text", "p": "Mon nombre de milliers est 274. Mon chiffre des centaines est le même que celui des dizaines de mille. Mon chiffre des dizaines est le même que celui des milliers. Écris-moi en lettres.", "a": ["deux cent soixante-quatorze mille sept cent quarante"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Je contiens 87 dizaines et 4 unités. Écris-moi en lettres.", "a": ["huit cent soixante-quatorze"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Je contiens 5 unités, 9 unités de mille et 6 dizaines. Écris-moi en lettres.", "a": ["neuf mille soixante-cinq"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Je contiens 18 unités, 5 centaines et 3 unités de mille. Écris-moi en lettres.", "a": ["trois mille cinq cent dix-huit"], "k": "words", "euro": false, "why": "", "hint": ""},
-    {"t": "text", "p": "Je contiens 25 centaines de mille, 47 dizaines et 8 unités. Écris-moi en lettres.", "a": ["deux millions cinq cent mille quatre cent soixante-dix-huit"], "k": "words", "euro": false, "why": "", "hint": ""}
+    {"t": "choice", "p": "Trente-cinq millions sept-cent-soixante-quinze-mille-huit-cent-quatre-vingt-douze s’écrit :", "o": ["35 765 892", "35 775 882", "35 775 892"], "c": [2], "multi": false, "why": "35 millions, 775 mille, 892."},
+    {"t": "choice", "p": "102 458 602 s’écrit :", "o": ["cent-douze millions quatre-cent-cinquante-huit-mille-six-cent-deux", "cent-deux millions quatre-cent-cinquante-huit-mille-six-cent-deux", "cent-deux millions quatre-cent-cinquante-huit-mille-soixante-deux"], "c": [1], "multi": false, "why": "102 millions, 458 mille, 602."},
+    {"t": "text", "p": "Mon nombre de milliers est 274. Mon chiffre des centaines est le même que celui des dizaines de mille. Mon chiffre des dizaines est le même que celui des milliers. Écris-moi en lettres.", "a": ["deux-cent-soixante-quatorze-mille-sept-cent-quarante"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Je contiens 87 dizaines et 4 unités. Écris-moi en lettres.", "a": ["huit-cent-soixante-quatorze"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Je contiens 5 unités, 9 unités de mille et 6 dizaines. Écris-moi en lettres.", "a": ["neuf-mille-soixante-cinq"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Je contiens 18 unités, 5 centaines et 3 unités de mille. Écris-moi en lettres.", "a": ["trois-mille-cinq-cent-dix-huit"], "k": "words", "euro": false, "why": "", "hint": ""},
+    {"t": "text", "p": "Je contiens 25 centaines de mille, 47 dizaines et 8 unités. Écris-moi en lettres.", "a": ["deux millions cinq-cent-mille-quatre-cent-soixante-dix-huit"], "k": "words", "euro": false, "why": "", "hint": ""}
    ]},
    {"id": "num-b-7", "title": "Chasse aux fautes", "intro": "Chaque nombre est écrit avec des fautes. Choisis la version correcte.", "q": [
-    {"t": "choice", "p": "Quelle est la bonne écriture de « trois milles douze unités » ?", "o": ["trois mille douze unités", "trois milles douzes unités", "trois mille douze unité"], "c": [0], "multi": false, "why": "Mille est invariable."},
-    {"t": "choice", "p": "Quelle est la bonne écriture de « mille deux cents neuf unités et vingt trois centièmes » ?", "o": ["mille deux cent neuf unités et vingt-trois centièmes", "mille deux cents neuf unités et vingt-trois centièmes", "mille deux cent neuf unités et vingt trois centièmes"], "c": [0], "multi": false, "why": "Cent suivi d’un nombre reste invariable, et vingt-trois prend un tiret."},
-    {"t": "choice", "p": "Quelle est la bonne écriture de « deux milles neuf cents seize » ?", "o": ["deux mille neuf cent seize", "deux milles neuf cent seize", "deux mille neuf cents seize"], "c": [0], "multi": false, "why": "Mille ne prend jamais de s, et cent suivi de seize reste invariable."},
-    {"t": "choice", "p": "Quelle est la bonne écriture de « neuf milles trois cent deus unités et huit millième » ?", "o": ["neuf mille trois cent deux unités et huit millièmes", "neuf milles trois cent deux unités et huit millièmes", "neuf mille trois cent deux unités et huit millième"], "c": [0], "multi": false, "why": "Mille invariable, « deux » s’écrit avec un x, et huit millièmes prend un s."},
-    {"t": "choice", "p": "Quelle est la bonne écriture de « cent quatre-vingt millième » ?", "o": ["cent quatre-vingts millièmes", "cent quatre-vingt millièmes", "cent quatre vingt millièmes"], "c": [0], "multi": false, "why": "Quatre-vingts prend un s quand aucun nombre ne le suit, et millièmes se met au pluriel."},
-    {"t": "choice", "p": "Quelle est la bonne écriture de « onse unités et cinquante deux centième » ?", "o": ["onze unités et cinquante-deux centièmes", "onse unités et cinquante-deux centièmes", "onze unités et cinquante deux centième"], "c": [0], "multi": false, "why": "Onze s’écrit avec un z. Cinquante-deux prend un tiret et centièmes un s."},
+    {"t": "choice", "p": "Quelle est la bonne écriture de « trois milles douze unités » ?", "o": ["trois-mille-douze unités", "trois-milles-douze unités", "trois mille douze unités"], "c": [0], "multi": false, "why": "Mille est invariable, et les mots du nombre sont reliés par des tirets (pas avant « unités »)."},
+    {"t": "choice", "p": "Quelle est la bonne écriture de « mille deux cents neuf unités et vingt trois centièmes » ?", "o": ["mille-deux-cent-neuf unités et vingt-trois centièmes", "mille-deux-cents-neuf unités et vingt-trois centièmes", "mille deux cent neuf unités et vingt-trois centièmes"], "c": [0], "multi": false, "why": "Cent suivi d’un nombre reste invariable, et des tirets relient tous les mots de chaque nombre."},
+    {"t": "choice", "p": "Quelle est la bonne écriture de « deux milles neuf cents seize » ?", "o": ["deux-mille-neuf-cent-seize", "deux-milles-neuf-cent-seize", "deux-mille-neuf-cents-seize"], "c": [0], "multi": false, "why": "Mille ne prend jamais de s, et cent suivi de seize reste invariable."},
+    {"t": "choice", "p": "Quelle est la bonne écriture de « neuf milles trois cent deus unités et huit millième » ?", "o": ["neuf-mille-trois-cent-deux unités et huit millièmes", "neuf-milles-trois-cent-deux unités et huit millièmes", "neuf-mille-trois-cent-deux unités et huit millième"], "c": [0], "multi": false, "why": "Mille invariable, « deux » s’écrit avec un x, et huit millièmes prend un s."},
+    {"t": "choice", "p": "Quelle est la bonne écriture de « cent quatre-vingt millième » ?", "o": ["cent-quatre-vingts millièmes", "cent-quatre-vingt millièmes", "cent quatre-vingts millièmes"], "c": [0], "multi": false, "why": "Quatre-vingts termine le nombre : il prend un s. Des tirets entre tous les mots, et millièmes au pluriel."},
+    {"t": "choice", "p": "Quelle est la bonne écriture de « onse unités et cinquante deux centième » ?", "o": ["onze unités et cinquante-deux centièmes", "onse unités et cinquante-deux centièmes", "onze unités et cinquante-deux centième"], "c": [0], "multi": false, "why": "Onze s’écrit avec un z. Cinquante-deux prend un tiret et centièmes un s."},
     {"t": "choice", "p": "Quelle est la bonne écriture de « quatre-vingt unité et six centièmes » ?", "o": ["quatre-vingts unités et six centièmes", "quatre-vingt unités et six centièmes", "quatre-vingts unité et six centièmes"], "c": [0], "multi": false, "why": "Quatre-vingts prend un s, et 80 unités se met au pluriel."},
-    {"t": "choice", "p": "Quelle est la bonne écriture de « deux cents quatre-vingt dix neuf dixième » ?", "o": ["deux cent quatre-vingt-dix-neuf dixièmes", "deux cents quatre-vingt-dix-neuf dixièmes", "deux cent quatre-vingt dix neuf dixième"], "c": [0], "multi": false, "why": "Cent suivi d’un nombre est invariable. On met des tirets entre dizaines et unités, et dixièmes prend un s."}
+    {"t": "choice", "p": "Quelle est la bonne écriture de « deux cents quatre-vingt dix neuf dixième » ?", "o": ["deux-cent-quatre-vingt-dix-neuf dixièmes", "deux-cents-quatre-vingt-dix-neuf dixièmes", "deux cent quatre-vingt-dix-neuf dixièmes"], "c": [0], "multi": false, "why": "Cent suivi d’un nombre est invariable. Des tirets entre tous les mots, et dixièmes prend un s."}
    ]},
-   {"id": "num-b-8", "title": "Au quotidien", "intro": "Remplir un chèque, comprendre un prix annoncé à voix haute. Les accents et les tirets ne sont pas contrôlés.", "q": [
-    {"t": "text", "p": "Tu remplis un chèque pour le loyer : 650 €. Écris le montant en lettres.", "a": ["six cent cinquante"], "k": "words", "euro": true, "why": "six cent cinquante : « cent » ne prend pas de s quand il est suivi d’un autre nombre.", "hint": ""},
+   {"id": "num-b-8", "title": "Au quotidien", "intro": "Remplir un chèque, comprendre un prix annoncé à voix haute. Attention aux tirets : un tiret entre tous les mots du nombre, « et » compris, mais pas autour de million et milliard.", "q": [
+    {"t": "text", "p": "Tu remplis un chèque pour le loyer : 650 €. Écris le montant en lettres.", "a": ["six-cent-cinquante"], "k": "words", "euro": true, "why": "six-cent-cinquante : « cent » ne prend pas de s quand il est suivi d’un autre nombre.", "hint": ""},
     {"t": "text", "p": "Chèque pour la cantine : 80 €. Écris le montant en lettres.", "a": ["quatre-vingts"], "k": "words", "euro": true, "why": "quatre-vingts prend un s quand il termine le nombre.", "hint": ""},
-    {"t": "text", "p": "Chèque pour le garage : 1 200 €. Écris le montant en lettres.", "a": ["mille deux cents"], "k": "words", "euro": true, "why": "« mille » ne prend jamais de s ; « deux cents » en prend un car il termine le nombre.", "hint": ""},
-    {"t": "text", "p": "Facture de 271 €. Écris le montant en lettres.", "a": ["deux cent soixante et onze"], "k": "words", "euro": true, "why": "deux cent soixante et onze : on écrit « et » pour 21, 31, 41, 51, 61 et 71.", "hint": ""},
-    {"t": "text", "p": "Au téléphone, on t’annonce « deux mille trois cent cinq euros ». Écris le montant en chiffres.", "a": ["2305"], "k": "num", "why": "2 000 + 300 + 5 = 2 305 €. Pas de dizaine : on écrit un 0.", "hint": ""},
+    {"t": "text", "p": "Chèque pour le garage : 1 200 €. Écris le montant en lettres.", "a": ["mille-deux-cents"], "k": "words", "euro": true, "why": "« mille » ne prend jamais de s ; « deux-cents » en prend un car il termine le nombre.", "hint": ""},
+    {"t": "text", "p": "Facture de 271 €. Écris le montant en lettres.", "a": ["deux-cent-soixante-et-onze"], "k": "words", "euro": true, "why": "deux-cent-soixante-et-onze : on écrit « et » pour 21, 31, 41, 51, 61 et 71.", "hint": ""},
+    {"t": "text", "p": "Au téléphone, on t’annonce « deux-mille-trois-cent-cinq euros ». Écris le montant en chiffres.", "a": ["2305"], "k": "num", "why": "2 000 + 300 + 5 = 2 305 €. Pas de dizaine : on écrit un 0.", "hint": ""},
     {"t": "text", "p": "La pharmacienne dit : « dix-sept euros quatre-vingt-dix ». Écris le montant en chiffres.", "a": ["17,9"], "k": "num", "why": "17 euros et 90 centimes : 17,90 €.", "hint": ""},
-    {"t": "choice", "p": "Quel chèque est bien rempli pour 300 € ?", "o": ["trois cent euros", "trois cents euros", "trente cents euros"], "c": [1], "multi": false, "why": "trois cents : « cent » prend un s quand il est multiplié et termine le nombre."},
+    {"t": "choice", "p": "Quel chèque est bien rempli pour 300 € ?", "o": ["trois-cent euros", "trois-cents euros", "trente-cents euros"], "c": [1], "multi": false, "why": "trois-cents : « cent » prend un s quand il est multiplié et termine le nombre."},
     {"t": "choice", "p": "Quel chèque est bien rempli pour 80 € ?", "o": ["quatre-vingt euros", "quatre-vingts euros", "huitante euros"], "c": [1], "multi": false, "why": "quatre-vingts prend un s quand il termine le nombre. « Huitante » se dit en Suisse, pas en France."},
-    {"t": "text", "p": "Une annonce immobilière indique « cent quatre-vingt-cinq mille euros ». Écris le prix en chiffres.", "a": ["185000"], "k": "num", "why": "185 milliers : 185 000 €.", "hint": ""},
-    {"t": "text", "p": "Amende de stationnement : 135 €. Écris le montant en lettres.", "a": ["cent trente-cinq"], "k": "words", "euro": true, "why": "On écrit « cent » et non « un cent ».", "hint": ""}
+    {"t": "text", "p": "Une annonce immobilière indique « cent-quatre-vingt-cinq-mille euros ». Écris le prix en chiffres.", "a": ["185000"], "k": "num", "why": "185 milliers : 185 000 €.", "hint": ""},
+    {"t": "text", "p": "Amende de stationnement : 135 €. Écris le montant en lettres.", "a": ["cent-trente-cinq"], "k": "words", "euro": true, "why": "On écrit « cent » et non « un cent ».", "hint": ""}
    ]},
    {"id": "num-b-9", "title": "Au travail", "intro": "Factures, devis, prix dictés au téléphone : écrire juste, sans erreur de montant.", "q": [
-    {"t": "text", "p": "Tu établis une facture de 3 480 €. Écris le montant en lettres.", "a": ["trois mille quatre cent quatre-vingts"], "k": "words", "euro": true, "why": "quatre-vingts termine le nombre : il prend un s. « cent » est suivi d’un nombre : pas de s.", "hint": ""},
-    {"t": "text", "p": "Le devis s’élève à 2 000 €. Écris le montant en lettres.", "a": ["deux mille"], "k": "words", "euro": true, "why": "« mille » ne prend jamais de s.", "hint": ""},
-    {"t": "text", "p": "Prime de fin d’année : 500 €. Écris le montant en lettres.", "a": ["cinq cents"], "k": "words", "euro": true, "why": "cinq cents : « cent » est multiplié et termine le nombre, il prend un s.", "hint": ""},
-    {"t": "text", "p": "Un client dicte au téléphone « mille huit cent soixante-quinze euros ». Écris le montant en chiffres.", "a": ["1875"], "k": "num", "why": "1 000 + 800 + 75 = 1 875 €.", "hint": ""},
-    {"t": "text", "p": "Le fournisseur annonce « douze mille quarante euros ». Écris le montant en chiffres.", "a": ["12040"], "k": "num", "why": "12 milliers et 40 : 12 040 €. Pas de centaine : on écrit un 0.", "hint": ""},
-    {"t": "text", "p": "Ta responsable dit « trois cent huit euros cinquante ». Écris le montant en chiffres.", "a": ["308,5"], "k": "num", "why": "308 euros et 50 centimes : 308,50 €.", "hint": ""},
-    {"t": "choice", "p": "Sur une facture de 1 000 000 €, quelle mention est correcte ?", "o": ["un million d’euros", "un millions d’euros", "mille mille euros"], "c": [0], "multi": false, "why": "« million » est un nom : il prend un s seulement à partir de deux millions."},
-    {"t": "choice", "p": "Pour 200 €, quelle écriture est correcte ?", "o": ["deux cent euros", "deux cents euros"], "c": [1], "multi": false, "why": "deux cents : « cent » est multiplié et termine le nombre."},
-    {"t": "text", "p": "Salaire brut : 1 980 €. Écris le montant en lettres.", "a": ["mille neuf cent quatre-vingts"], "k": "words", "euro": true, "why": "mille neuf cent quatre-vingts : « cent » est suivi d’un nombre, « quatre-vingts » termine le nombre.", "hint": ""},
-    {"t": "text", "p": "Acompte demandé au client : 4 600 €. Écris le montant en lettres.", "a": ["quatre mille six cents"], "k": "words", "euro": true, "why": "« mille » reste invariable ; « six cents » termine le nombre.", "hint": ""}
+    {"t": "text", "p": "Tu établis une facture de 3 480 €. Écris le montant en lettres.", "a": ["trois-mille-quatre-cent-quatre-vingts"], "k": "words", "euro": true, "why": "quatre-vingts termine le nombre : il prend un s. « cent » est suivi d’un nombre : pas de s.", "hint": ""},
+    {"t": "text", "p": "Le devis s’élève à 2 000 €. Écris le montant en lettres.", "a": ["deux-mille"], "k": "words", "euro": true, "why": "« mille » ne prend jamais de s.", "hint": ""},
+    {"t": "text", "p": "Prime de fin d’année : 500 €. Écris le montant en lettres.", "a": ["cinq-cents"], "k": "words", "euro": true, "why": "cinq-cents : « cent » est multiplié et termine le nombre, il prend un s.", "hint": ""},
+    {"t": "text", "p": "Un client dicte au téléphone « mille-huit-cent-soixante-quinze euros ». Écris le montant en chiffres.", "a": ["1875"], "k": "num", "why": "1 000 + 800 + 75 = 1 875 €.", "hint": ""},
+    {"t": "text", "p": "Le fournisseur annonce « douze-mille-quarante euros ». Écris le montant en chiffres.", "a": ["12040"], "k": "num", "why": "12 milliers et 40 : 12 040 €. Pas de centaine : on écrit un 0.", "hint": ""},
+    {"t": "text", "p": "Ta responsable dit « trois-cent-huit euros cinquante ». Écris le montant en chiffres.", "a": ["308,5"], "k": "num", "why": "308 euros et 50 centimes : 308,50 €.", "hint": ""},
+    {"t": "choice", "p": "Sur une facture de 1 000 000 €, quelle mention est correcte ?", "o": ["un million d’euros", "un millions d’euros", "un-million d’euros"], "c": [0], "multi": false, "why": "« million » est un nom : il prend un s seulement à partir de deux millions, et on ne met pas de tiret autour."},
+    {"t": "choice", "p": "Pour 200 €, quelle écriture est correcte ?", "o": ["deux-cent euros", "deux-cents euros"], "c": [1], "multi": false, "why": "deux-cents : « cent » est multiplié et termine le nombre."},
+    {"t": "text", "p": "Salaire brut : 1 980 €. Écris le montant en lettres.", "a": ["mille-neuf-cent-quatre-vingts"], "k": "words", "euro": true, "why": "mille-neuf-cent-quatre-vingts : « cent » est suivi d’un nombre, « quatre-vingts » termine le nombre.", "hint": ""},
+    {"t": "text", "p": "Acompte demandé au client : 4 600 €. Écris le montant en lettres.", "a": ["quatre-mille-six-cents"], "k": "words", "euro": true, "why": "« mille » reste invariable ; « six-cents » termine le nombre.", "hint": ""}
    ]}
   ]},
   {"id": "num-c", "letter": "C", "title": "Classer des nombres", "series": [
@@ -866,18 +868,18 @@ const DATA = {
      {"t": "sym", "l": "679 859", "r": "679 895", "set": ["<", ">"], "a": "<"}
     ]},
     {"id": "t2", "title": "Écrire en chiffres", "module": "num-b", "q": [
-     {"t": "text", "p": "Écris en chiffres : trois cent cinquante-quatre", "a": ["354"], "k": "num", "why": "trois cent cinquante-quatre s’écrit 354.", "hint": ""},
-     {"t": "text", "p": "Écris en chiffres : six mille", "a": ["6000"], "k": "num", "why": "six mille s’écrit 6 000.", "hint": ""},
-     {"t": "text", "p": "Écris en chiffres : mille sept cents", "a": ["1700"], "k": "num", "why": "mille sept cents s’écrit 1 700.", "hint": ""},
-     {"t": "text", "p": "Écris en chiffres : huit mille quatorze", "a": ["8014"], "k": "num", "why": "huit mille quatorze s’écrit 8 014.", "hint": ""},
-     {"t": "text", "p": "Écris en chiffres : cinq cent soixante-dix mille neuf cents", "a": ["570900"], "k": "num", "why": "cinq cent soixante-dix mille neuf cents s’écrit 570 900.", "hint": ""}
+     {"t": "text", "p": "Écris en chiffres : trois-cent-cinquante-quatre", "a": ["354"], "k": "num", "why": "trois-cent-cinquante-quatre s’écrit 354.", "hint": ""},
+     {"t": "text", "p": "Écris en chiffres : six-mille", "a": ["6000"], "k": "num", "why": "six-mille s’écrit 6 000.", "hint": ""},
+     {"t": "text", "p": "Écris en chiffres : mille-sept-cents", "a": ["1700"], "k": "num", "why": "mille-sept-cents s’écrit 1 700.", "hint": ""},
+     {"t": "text", "p": "Écris en chiffres : huit-mille-quatorze", "a": ["8014"], "k": "num", "why": "huit-mille-quatorze s’écrit 8 014.", "hint": ""},
+     {"t": "text", "p": "Écris en chiffres : cinq-cent-soixante-dix-mille-neuf-cents", "a": ["570900"], "k": "num", "why": "cinq-cent-soixante-dix-mille-neuf-cents s’écrit 570 900.", "hint": ""}
     ]},
     {"id": "t3", "title": "Écrire en lettres", "module": "num-b", "q": [
-     {"t": "text", "p": "Écris en lettres : 1 259", "a": ["mille deux cent cinquante-neuf"], "k": "words", "euro": false, "why": "", "hint": ""},
-     {"t": "text", "p": "Écris en lettres : 145,365", "a": ["cent quarante-cinq virgule trois cent soixante-cinq", "cent quarante-cinq virgule trois cent soixante-cinq millièmes", "cent quarante-cinq unités et trois cent soixante-cinq millièmes"], "k": "words", "euro": false, "why": "", "hint": ""},
-     {"t": "text", "p": "Écris en lettres : 175 043", "a": ["cent soixante-quinze mille quarante-trois"], "k": "words", "euro": false, "why": "", "hint": ""},
-     {"t": "text", "p": "Écris en lettres : 1 060,15", "a": ["mille soixante virgule quinze", "mille soixante virgule quinze centièmes", "mille soixante unités et quinze centièmes"], "k": "words", "euro": false, "why": "", "hint": ""},
-     {"t": "text", "p": "Écris en lettres : 63,98", "a": ["soixante-trois virgule quatre-vingt-dix-huit", "soixante-trois virgule quatre-vingt-dix-huit centièmes", "soixante-trois unités et quatre-vingt-dix-huit centièmes"], "k": "words", "euro": false, "why": "", "hint": ""}
+     {"t": "text", "p": "Écris en lettres : 1 259", "a": ["mille-deux-cent-cinquante-neuf"], "k": "words", "euro": false, "why": "", "hint": ""},
+     {"t": "text", "p": "Écris en lettres : 145,365", "a": ["cent-quarante-cinq virgule trois-cent-soixante-cinq", "cent-quarante-cinq unités et trois-cent-soixante-cinq millièmes"], "k": "words", "euro": false, "why": "", "hint": ""},
+     {"t": "text", "p": "Écris en lettres : 175 043", "a": ["cent-soixante-quinze-mille-quarante-trois"], "k": "words", "euro": false, "why": "", "hint": ""},
+     {"t": "text", "p": "Écris en lettres : 1 060,15", "a": ["mille-soixante virgule quinze", "mille-soixante unités et quinze centièmes"], "k": "words", "euro": false, "why": "", "hint": ""},
+     {"t": "text", "p": "Écris en lettres : 63,98", "a": ["soixante-trois virgule quatre-vingt-dix-huit", "soixante-trois unités et quatre-vingt-dix-huit centièmes"], "k": "words", "euro": false, "why": "", "hint": ""}
     ]},
     {"id": "t4", "title": "Classer", "module": "num-c", "q": [
      {"t": "order", "items": ["3,4", "2,9", "7,6", "9,45", "6,12"], "dir": "asc", "a": ["2,9", "3,4", "6,12", "7,6", "9,45"]},
@@ -925,7 +927,7 @@ const DATA = {
   "evaluations": [
    {"id": "eval-num", "title": "Évaluation – Numération et calcul", "desc": "Situations de la vie courante et du travail : écrire, comparer, arrondir, calculer, résoudre.", "sections": [
     {"id": "q", "title": "Au quotidien", "module": "num-m", "q": [
-     {"t": "choice", "p": "Sur un chèque de 1 280 €, quelle écriture en lettres est correcte ?", "o": ["mille deux cent quatre-vingts euros", "mille deux cents quatre-vingt euros", "mille deux cent quatre-vingt euros"], "c": [0], "multi": false, "why": "Cent suivi d’un autre nombre ne prend pas de s. Quatre-vingts prend un s quand rien ne le suit."},
+     {"t": "choice", "p": "Sur un chèque de 1 280 €, quelle écriture en lettres est correcte ?", "o": ["mille-deux-cent-quatre-vingts euros", "mille-deux-cents-quatre-vingt euros", "mille-deux-cent-quatre-vingt euros"], "c": [0], "multi": false, "why": "Cent suivi d’un autre nombre ne prend pas de s. Quatre-vingts prend un s quand rien ne le suit."},
      {"t": "text", "p": "Au supermarché, ton panier contient : 3,45 € + 12,90 € + 0,85 € + 7,30 €. Combien dois-tu payer ?", "a": ["24,5"], "k": "num", "why": "3,45 + 12,90 + 0,85 + 7,30 = 24,50 €. Aligne bien les virgules.", "hint": "", "u": "€"},
      {"t": "text", "p": "Tu paies ces 24,50 € avec un billet de 50 €. Combien te rend-on ?", "a": ["25,5"], "k": "num", "why": "50 − 24,50 = 25,50 €.", "hint": "", "u": "€"},
      {"t": "text", "p": "Un forfait de téléphone coûte 19,99 € par mois. Combien coûte-t-il pour un an ?", "a": ["239,88"], "k": "num", "why": "19,99 × 12 = 239,88 €.", "hint": "", "u": "€"},
@@ -941,7 +943,7 @@ const DATA = {
      {"t": "text", "p": "Il faut ranger 250 classeurs dans des boîtes de 12. Combien de boîtes faut-il au minimum ?", "a": ["21"], "k": "num", "why": "250 : 12 ≈ 20,8. Avec 20 boîtes, il resterait 10 classeurs : il faut une boîte de plus, donc 21.", "hint": "", "u": "boîtes"},
      {"t": "text", "p": "Chiffre d’affaires de la semaine : lundi 1 235 €, mardi 987 €, mercredi 1 410 €. Quel est le total ?", "a": ["3632"], "k": "num", "why": "1 235 + 987 + 1 410 = 3 632 €.", "hint": "", "u": "€"},
      {"t": "text", "p": "Une facture de 3 600 € est payée en 8 mensualités égales. Quel est le montant d’une mensualité ?", "a": ["450"], "k": "num", "why": "3 600 : 8 = 450 €.", "hint": "", "u": "€"},
-     {"t": "text", "p": "Au téléphone, un client te dicte un montant : « douze mille quatre cent cinq euros ». Écris-le en chiffres.", "a": ["12405"], "k": "num", "why": "12 405 € : pas de centaines, on écrit un 0 à leur place.", "hint": "", "u": "€"},
+     {"t": "text", "p": "Au téléphone, un client te dicte un montant : « douze-mille-quatre-cent-cinq euros ». Écris-le en chiffres.", "a": ["12405"], "k": "num", "why": "12 405 € : pas de centaines, on écrit un 0 à leur place.", "hint": "", "u": "€"},
      {"t": "choice", "p": "Pour vérifier le calcul 978 + 568 + 134, quel est le bon ordre de grandeur ?", "o": ["environ 1 700", "environ 17 000", "environ 170"], "c": [0], "multi": false, "why": "1 000 + 600 + 100 = 1 700. Le résultat exact est 1 680."}
     ]}
    ]}

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aménage la pièce</title>
-<link rel="stylesheet" href="livret/polices/polices.css?v=202611131323">
-<link rel="stylesheet" href="numeration/numeration.css?v=202611131323">
-<link rel="stylesheet" href="jeux/jeux.css?v=202611131323">
+<link rel="stylesheet" href="livret/polices/polices.css?v=202611231017">
+<link rel="stylesheet" href="numeration/numeration.css?v=202611231017">
+<link rel="stylesheet" href="jeux/jeux.css?v=202611231017">
 <style>
 #plan{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 #plan .meuble{cursor:grab}
@@ -20,24 +20,26 @@
 </head>
 <body>
 <div class="wrap" id="wrap"></div>
-<script src="livret/export-resultat.js?v=202611131323"></script>
-<script src="livret/resultat-activite.js?v=202611131323"></script>
-<script src="jeux/jeux.js?v=202611131323"></script>
+<script src="livret/export-resultat.js?v=202611231017"></script>
+<script src="livret/resultat-activite.js?v=202611231017"></script>
+<script src="jeux/jeux.js?v=202611231017"></script>
+<script src="jeux/meubles.js?v=202611231017"></script>
 <script>
 /* Placer des meubles dans une pièce dessinée à l'échelle : ils doivent tenir entre les murs, ne pas se chevaucher
    et laisser la porte libre. Toutes les mesures sont en cm. Chaque pièce a une solution connue (« solution »). */
 const PIECES = [
-  {id: 'chambre', titre: 'Chambre', L: 350, P: 300, porte: {x: 0, y: 210, l: 90, p: 90},
+  // porte : la zone à laisser libre ; mur : le mur où elle s'ouvre. r dans les solutions : quarts de tour (0 à 3).
+  {id: 'chambre', titre: 'Chambre', L: 350, P: 300, porte: {x: 0, y: 210, l: 90, p: 90, mur: 'gauche'}, fenetre: {mur: 'haut', a: 120, b: 230},
    meubles: [['Lit', 140, 190], ['Chevet', 40, 40], ['Chevet', 40, 40], ['Armoire', 100, 60], ['Bureau', 100, 50]],
-   solution: [[105, 0, 0], [60, 0, 0], [250, 0, 0], [290, 50, 1], [150, 250, 0]]},
-  {id: 'sejour', titre: 'Séjour', L: 500, P: 400, porte: {x: 410, y: 310, l: 90, p: 90},
+   solution: [[105, 0, 0], [60, 0, 0], [250, 0, 0], [290, 50, 1], [150, 250, 2]]},
+  {id: 'sejour', titre: 'Séjour', L: 500, P: 400, porte: {x: 410, y: 310, l: 90, p: 90, mur: 'bas'}, fenetre: {mur: 'gauche', a: 280, b: 380},
    meubles: [['Canapé', 220, 90], ['Table basse', 110, 60], ['Meuble TV', 160, 45], ['Table', 160, 90], ['Bibliothèque', 100, 35]],
-   solution: [[140, 250, 0], [195, 150, 0], [170, 0, 0], [0, 100, 1], [465, 50, 1]]},
-  {id: 'bureau', titre: 'Bureau (travail)', L: 450, P: 350, porte: {x: 0, y: 0, l: 90, p: 90},
+   solution: [[140, 250, 2], [195, 150, 0], [170, 0, 0], [0, 100, 1], [465, 50, 1]]},
+  {id: 'bureau', titre: 'Bureau (travail)', L: 450, P: 350, porte: {x: 0, y: 0, l: 90, p: 90, mur: 'haut'}, fenetre: {mur: 'bas', a: 150, b: 330},
    meubles: [['Bureau 1', 140, 70], ['Bureau 2', 140, 70], ['Armoire', 100, 45], ['Imprimante', 60, 50], ['Table de réunion', 180, 90]],
-   solution: [[150, 0, 0], [310, 0, 0], [405, 150, 1], [0, 290, 0], [120, 200, 0]]}
+   solution: [[150, 0, 0], [310, 0, 0], [405, 150, 1], [0, 290, 2], [120, 200, 0]]}
 ];
-const zone = Jeu.page({lettre: '⌂', titre: 'Aménage la pièce', consigne: 'Fais glisser chaque meuble dans la pièce. Il doit tenir <b>entre les murs</b>, sans en <b>chevaucher</b> un autre, et sans bloquer la <b>porte</b> (zone hachurée). Le bouton <b>Tourner</b> pivote le meuble choisi. Au clavier : flèches pour déplacer de 10 cm, R pour tourner.<br>Les mesures sont en cm : <b>largeur × profondeur</b> (la profondeur, c’est la distance depuis le mur).'});
+const zone = Jeu.page({lettre: '⌂', titre: 'Aménage la pièce', consigne: 'Fais glisser chaque meuble dans la pièce. Il doit tenir <b>entre les murs</b>, sans en <b>chevaucher</b> un autre, et sans bloquer la <b>porte</b> (zone de la porte). Le bouton <b>Tourner</b> pivote le meuble choisi. Au clavier : flèches pour déplacer de 10 cm, R pour tourner.<br>Les mesures sont en cm : <b>largeur × profondeur</b> (la profondeur, c’est la distance depuis le mur).'});
 const score = Jeu.compteur('Aménage la pièce', 'réussites');
 let piece = PIECES[0], items, choisi = null, phase, glisse = null;
 const svgNS = 'http://www.w3.org/2000/svg';
@@ -53,7 +55,7 @@ zone.innerHTML = `<div id="niv"></div><div class="plateau">
   <div id="msg"></div><div id="calc"></div></div>`;
 Jeu.niveaux(Jeu.$('niv'), PIECES, piece.id, id => { piece = PIECES.find(p => p.id === id); nouvelle(); });
 
-const dims = it => it.r ? [it.p, it.l] : [it.l, it.p];
+const dims = it => it.r % 2 ? [it.p, it.l] : [it.l, it.p];
 const dansPiece = it => { const [w, d] = dims(it); return it.x >= 0 && it.y >= 0 && it.x + w <= piece.L && it.y + d <= piece.P; };
 const chevauche = (a, b) => { const [aw, ad] = dims(a), [bw, bd] = dims(b); return a.x < b.x + bw && b.x < a.x + aw && a.y < b.y + bd && b.y < a.y + ad; };
 const porte = () => ({x: piece.porte.x, y: piece.porte.y, l: piece.porte.l, p: piece.porte.p, r: 0});
@@ -78,27 +80,40 @@ function etat(it){
   return 'ok';
 }
 function dessiner(){
-  const svg = Jeu.$('plan'), M = 30, H = piece.reserveBas;
-  svg.setAttribute('viewBox', `${-M} ${-M} ${piece.L + 2 * M} ${H + M}`);
-  let s = `<defs><pattern id="hach" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="12" style="stroke:var(--muted);stroke-width:3"/></pattern></defs>`;
-  s += `<rect x="0" y="0" width="${piece.L}" height="${piece.P}" style="fill:var(--surface);stroke:var(--ink);stroke-width:6"/>`;
-  for(let x = 50; x < piece.L; x += 50) s += `<line x1="${x}" y1="0" x2="${x}" y2="${piece.P}" style="stroke:var(--line);stroke-width:1"/>`;
-  for(let y = 50; y < piece.P; y += 50) s += `<line x1="0" y1="${y}" x2="${piece.L}" y2="${y}" style="stroke:var(--line);stroke-width:1"/>`;
+  const svg = Jeu.$('plan'), M = 34, H = piece.reserveBas, L = piece.L, P = piece.P;
+  svg.setAttribute('viewBox', `${-M} ${-M} ${L + 2 * M} ${H + M}`);
+  // Le sol en parquet, les murs épais, la fenêtre, la porte et son ouverture.
+  let s = `<defs><pattern id="parquet" width="120" height="20" patternUnits="userSpaceOnUse">
+      <rect width="120" height="20" fill="#d8b384"/><rect y="0" width="120" height="10" fill="#d2ab7a"/>
+      <line x1="0" y1="10" x2="120" y2="10" stroke="#b8905f" stroke-width="1"/><line x1="0" y1="20" x2="120" y2="20" stroke="#b8905f" stroke-width="1"/>
+      <line x1="40" y1="0" x2="40" y2="10" stroke="#b8905f"/><line x1="100" y1="10" x2="100" y2="20" stroke="#b8905f"/></pattern></defs>`;
+  s += `<rect x="-14" y="-14" width="${L + 28}" height="${P + 28}" rx="3" fill="#6b6f76"/><rect x="0" y="0" width="${L}" height="${P}" fill="url(#parquet)"/>`;
+  for(let x = 50; x < L; x += 50) s += `<line x1="${x}" y1="0" x2="${x}" y2="${P}" stroke="#000" stroke-opacity=".08"/>`;
+  for(let y = 50; y < P; y += 50) s += `<line x1="0" y1="${y}" x2="${L}" y2="${y}" stroke="#000" stroke-opacity=".08"/>`;
+  const f = piece.fenetre;
+  if(f){ const [x1, y1, x2, y2] = {haut: [f.a, -14, f.b, 0], bas: [f.a, P, f.b, P + 14], gauche: [-14, f.a, 0, f.b], droite: [L, f.a, L + 14, f.b]}[f.mur];
+    s += `<rect x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}" fill="#bfe3f5" stroke="#5aa7cf" stroke-width="2"/>`; }
   const d = piece.porte;
-  s += `<rect x="${d.x}" y="${d.y}" width="${d.l}" height="${d.p}" style="fill:url(#hach);opacity:.6"/><text x="${d.x + d.l / 2}" y="${d.y + d.p / 2 + 6}" text-anchor="middle" style="font:700 16px sans-serif;fill:var(--ink)">porte</text>`;
-  s += `<text x="${piece.L / 2}" y="-10" text-anchor="middle" style="font:700 16px sans-serif;fill:var(--muted)">${piece.L} cm</text>`;
-  s += `<text x="${piece.L + 10}" y="${piece.P / 2}" style="font:700 16px sans-serif;fill:var(--muted)" transform="rotate(90 ${piece.L + 10} ${piece.P / 2})" text-anchor="middle">${piece.P} cm</text>`;
-  s += `<text x="0" y="${piece.P + 40}" style="font:700 15px sans-serif;fill:var(--muted)">Réserve (1 carreau = 50 cm)</text>`;
+  const porteSvg = {gauche: [`M0 ${d.y} L0 ${d.y + d.p}`, `M0 ${d.y + d.p} L${d.l} ${d.y + d.p}`, `M${d.l} ${d.y + d.p} A${d.l} ${d.l} 0 0 0 0 ${d.y}`, [-14, d.y, 14, d.p]],
+    bas: [`M${d.x} ${P} L${d.x + d.l} ${P}`, `M${d.x + d.l} ${P} L${d.x + d.l} ${P - d.p}`, `M${d.x + d.l} ${P - d.p} A${d.p} ${d.p} 0 0 0 ${d.x} ${P}`, [d.x, P, d.l, 14]],
+    haut: [`M${d.x} 0 L${d.x + d.l} 0`, `M${d.x} 0 L${d.x} ${d.p}`, `M${d.x} ${d.p} A${d.p} ${d.p} 0 0 0 ${d.x + d.l} 0`, [d.x, -14, d.l, 14]],
+    droite: [`M${L} ${d.y} L${L} ${d.y + d.p}`, `M${L} ${d.y} L${L - d.l} ${d.y}`, `M${L - d.l} ${d.y} A${d.l} ${d.l} 0 0 0 ${L} ${d.y + d.p}`, [L, d.y, 14, d.p]]}[d.mur];
+  s += `<rect x="${porteSvg[3][0]}" y="${porteSvg[3][1]}" width="${porteSvg[3][2]}" height="${porteSvg[3][3]}" fill="#d8b384"/>
+    <rect x="${d.x}" y="${d.y}" width="${d.l}" height="${d.p}" fill="#ffffff" fill-opacity=".25"/>
+    <path d="${porteSvg[2]}" fill="none" stroke="#5e3b1c" stroke-width="2" stroke-dasharray="6 4"/><path d="${porteSvg[1]}" stroke="#5e3b1c" stroke-width="5" stroke-linecap="round"/>`;
+  s += `<text x="${L / 2}" y="-20" text-anchor="middle" style="font:700 16px sans-serif;fill:var(--muted)">${L} cm</text>`;
+  s += `<text x="${L + 22}" y="${P / 2}" style="font:700 16px sans-serif;fill:var(--muted)" transform="rotate(90 ${L + 22} ${P / 2})" text-anchor="middle">${P} cm</text>`;
+  s += `<text x="0" y="${P + 44}" style="font:700 15px sans-serif;fill:var(--muted)">Réserve · 1 carreau = 50 cm</text>`;
   items.forEach(it => {
     const [w, h] = dims(it), e = etat(it);
-    const fond = e === 'ok' ? 'var(--ok-soft)' : e === 'bad' ? 'var(--bad-soft)' : 'var(--accent-soft)', bord = e === 'ok' ? 'var(--ok)' : e === 'bad' ? 'var(--bad)' : 'var(--accent)';
-    // Un meuble étroit et haut : le texte est écrit à la verticale.
-    const vertical = h > w * 1.4, long = vertical ? h : w, fs = Math.max(11, Math.min(18, long / 7)), cx = it.x + w / 2, cy = it.y + h / 2;
-    const rot = vertical ? ` transform="rotate(-90 ${cx} ${cy})"` : '';
-    s += `<g class="meuble${choisi === it.i ? ' choisi' : ''}" data-i="${it.i}" tabindex="0" role="button" aria-label="${it.nom}, ${it.l} sur ${it.p} cm${it.r ? ', tourné' : ''}">
-      <rect x="${it.x}" y="${it.y}" width="${w}" height="${h}" rx="4" style="fill:${fond};stroke:${bord};stroke-width:2.5"/>
-      <g${rot} style="pointer-events:none"><text x="${cx}" y="${cy - 2}" text-anchor="middle" style="font:700 ${fs}px sans-serif;fill:var(--ink)">${it.nom}</text>
-      <text x="${cx}" y="${cy + fs}" text-anchor="middle" style="font:600 ${fs * .85}px sans-serif;fill:var(--muted)">${w} × ${h}</text></g></g>`;
+    const bord = e === 'ok' ? 'var(--ok)' : e === 'bad' ? 'var(--bad)' : 'transparent';
+    const orient = ['', ', tourné d’un quart de tour', ', retourné', ', tourné de trois quarts de tour'][it.r];
+    s += `<g class="meuble${choisi === it.i ? ' choisi' : ''}" data-i="${it.i}" tabindex="0" role="button" aria-label="${it.nom}, ${it.l} sur ${it.p} cm${orient}">
+      <title>${it.nom} : ${it.l} × ${it.p} cm</title>
+      ${Meubles.dessin(it.nom, it.l, it.p, it.x, it.y, it.r)}
+      <rect x="${it.x}" y="${it.y}" width="${w}" height="${h}" rx="4" style="fill:${e === 'bad' ? 'var(--bad)' : 'transparent'};fill-opacity:.35;stroke:${bord};stroke-width:3"/>
+      ${w >= 90 && h >= 40 ? `<g style="pointer-events:none"><rect x="${it.x + w / 2 - 44}" y="${it.y + h - 22}" width="88" height="18" rx="9" fill="#000" fill-opacity=".55"/>
+        <text x="${it.x + w / 2}" y="${it.y + h - 9}" text-anchor="middle" style="font:700 12px sans-serif;fill:#fff">${w} × ${h}</text></g>` : ''}</g>`;
   });
   svg.innerHTML = s;
   svg.querySelectorAll('.meuble').forEach(g => {
@@ -150,7 +165,7 @@ function clavier(ev, i){
 }
 function tourner(i){
   if(phase !== 'placer' || i === null || i === undefined) return;
-  const it = items[i]; it.r = it.r ? 0 : 1;
+  const it = items[i]; it.r = (it.r + 1) % 4;
   choisi = i; dessiner(); const g = document.querySelector(`.meuble[data-i="${i}"]`); if(g) g.focus({preventScroll: true});
 }
 Jeu.$('tourner').addEventListener('click', () => choisi === null ? Jeu.message(Jeu.$('msg'), '', '', 'Touche d’abord un meuble.') : tourner(choisi));

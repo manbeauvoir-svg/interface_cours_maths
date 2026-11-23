@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devine la forme</title>
+<link rel="stylesheet" href="livret/polices/polices.css?v=202611231017">
+<link rel="stylesheet" href="numeration/numeration.css?v=202611231017">
+<link rel="stylesheet" href="jeux/jeux.css?v=202611231017">
+<style>
+.devinette{font-size:1.25rem;line-height:1.45;background:var(--accent-soft);border-left:5px solid var(--accent);border-radius:0 .6rem .6rem 0;padding:.8rem 1rem;margin:.4rem 0 1rem}
+.formes{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr));gap:.6rem}
+.formes button{border:3px solid var(--line);border-radius:.8rem;background:#fbfaf7;cursor:pointer;padding:.4rem;display:flex;flex-direction:column;align-items:center;gap:.2rem;color:#2b2b2b}
+.formes button:hover{border-color:var(--accent)}
+.formes button.ok{border-color:#17734B;background:#dff3e7} .formes button.bad{border-color:#B42318;background:#fbe3e0}
+.formes button:disabled{cursor:default;opacity:1}
+.formes svg{width:100%;max-width:6.5rem;height:auto}
+.formes .nom{font:700 .95rem var(--f-body);min-height:1.3rem;color:#2b2b2b}
+.fiche{margin-top:1rem;background:#fbfaf7;color:#2b2b2b;border-radius:.8rem;padding:.3rem 1rem 1rem;border:2px solid var(--line)}
+.fiche summary{color:#9B1C31;font-weight:700}
+.fiche h3{font-size:1.05rem;margin:.8rem 0 .4rem;color:#9B1C31}
+.fiche-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:.6rem}
+.fiche figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:.2rem}
+.fiche svg{width:100%;max-width:5.5rem}
+.fiche figcaption{font-weight:700;font-size:.9rem;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap"></div>
+<script src="livret/export-resultat.js?v=202611231017"></script>
+<script src="livret/resultat-activite.js?v=202611231017"></script>
+<script src="jeux/jeux.js?v=202611231017"></script>
+<script>
+/* Une devinette décrit une forme ; on touche la bonne parmi plusieurs.
+   Pour ajouter une description, ajoutez une phrase dans la liste « d » de la forme. */
+const zone = Jeu.page({lettre: '△', titre: 'Devine la forme', consigne: 'Lis la devinette, puis touche la forme qui correspond. Les formes <b>2D</b> sont plates (on les dessine sur une feuille) ; les solides <b>3D</b> ont un volume (on peut les tenir dans la main). Une partie compte 10 devinettes.'});
+const {choisir} = Jeu;
+const poly = (n, r = 38, rot = -90) => Array.from({length: n}, (_, k) => { const a = (rot + 360 * k / n) * Math.PI / 180; return `${(50 + r * Math.cos(a)).toFixed(1)},${(52 + r * Math.sin(a)).toFixed(1)}`; }).join(' ');
+const ANGLE = (x, y, dx, dy) => `<path d="M${x + dx} ${y} L${x + dx} ${y + dy} L${x} ${y + dy}" fill="none" stroke="#2b2b2b" stroke-width="1.5"/>`;
+// Style « fiche de cours » : couleurs pastel, contour de la même teinte en plus foncé, arêtes cachées en pointillés.
+const T = (fond, trait) => `fill="${fond}" stroke="${trait}" stroke-width="2.5" stroke-linejoin="round"`;
+const CACHE = trait => `fill="none" stroke="${trait}" stroke-width="1.6" stroke-dasharray="4 3"`;
+const NOIR = '#2b2b2b';
+// famille : plane (formes 2D) ou solide (3D).
+const FORMES = {
+  carre: {nom: 'carré', f: 'plane', svg: `<rect x="20" y="20" width="60" height="60" ${T('#b9dcf5', '#5aa2d6')}/>` + ANGLE(20, 20, 9, 9),
+    d: ['J’ai 4 côtés de même longueur et 4 angles droits.', 'Je suis un rectangle particulier : mes 4 côtés sont égaux.']},
+  rectangle: {nom: 'rectangle', f: 'plane', svg: `<rect x="8" y="28" width="84" height="46" ${T('#7ab8e6', '#2f7fc1')}/>` + ANGLE(8, 28, 9, 9),
+    d: ['J’ai 4 angles droits, deux grands côtés et deux petits côtés.', 'Mes côtés opposés ont la même longueur et mes 4 angles sont droits, mais je ne suis pas un carré.']},
+  triangle: {nom: 'triangle', f: 'plane', svg: `<polygon points="12,82 88,82 62,18" ${T('#f7b27a', '#e0773a')}/>`,
+    d: ['J’ai 3 côtés et 3 sommets.', 'Je suis le polygone qui a le moins de côtés possible.'],
+    dd: ['Je suis un triangle quelconque : mes 3 côtés ont des longueurs différentes, et je n’ai aucun angle droit.']},
+  cercle: {nom: 'cercle (disque)', f: 'plane', svg: `<circle cx="50" cy="50" r="36" ${T('#f7c3c8', '#e48a94')}/><circle cx="50" cy="50" r="2.5" fill="#c86b76"/>`,
+    d: ['Je suis une ligne courbe fermée : tous mes points sont à la même distance de mon centre.', 'Je suis une figure plate, parfaitement ronde, sans côté ni sommet.']},
+  ellipse: {nom: 'ellipse', f: 'plane', svg: `<ellipse cx="50" cy="50" rx="42" ry="24" ${T('#d6e88a', '#9cb83a')}/>`,
+    d: ['Je ressemble à un cercle étiré : je suis plus longue que large, et mes deux bouts sont arrondis de la même façon.']},
+  ovale: {nom: 'ovale', f: 'plane', svg: `<path d="M16 54 C16 32 38 20 58 22 C80 24 88 40 86 56 C84 74 66 82 48 80 C28 78 16 70 16 54 Z" ${T('#a9a3dc', '#6a60b8')}/>`,
+    d: ['J’ai la forme d’un œuf : une courbe fermée sans angle, avec un bout plus arrondi que l’autre.']},
+  losange: {nom: 'losange', f: 'plane', svg: `<polygon points="50,8 80,50 50,92 20,50" ${T('#d8bfa3', '#a07a52')}/>`,
+    d: ['J’ai 4 côtés de même longueur, mais mes angles ne sont pas droits.', 'Je ressemble à un carré penché : 4 côtés égaux, pas d’angle droit.']},
+  pentagone: {nom: 'pentagone', f: 'plane', svg: `<polygon points="${poly(5)}" ${T('#d4b9e3', '#9b6fb8')}/>`, d: ['Je suis un polygone à 5 côtés.', 'J’ai 5 côtés et 5 sommets.']},
+  hexagone: {nom: 'hexagone', f: 'plane', svg: `<polygon points="${poly(6, 38, 0)}" ${T('#9fd36f', '#5e9a2d')}/>`, d: ['J’ai 6 côtés, comme une alvéole d’abeille.', 'Je suis un polygone à 6 côtés.']},
+  octogone: {nom: 'octogone', f: 'plane', svg: `<polygon points="${poly(8, 38, -22.5)}" ${T('#b4b0e0', '#7a74c2')}/>`, d: ['J’ai 8 côtés, comme un panneau STOP.', 'Je suis un polygone à 8 côtés.']},
+  trapeze: {nom: 'trapèze', f: 'plane', svg: `<polygon points="28,25 72,25 92,78 8,78" ${T('#f6b2a6', '#d9705f')}/>`, d: ['J’ai 4 côtés, et seulement deux d’entre eux sont parallèles.']},
+  parallelogramme: {nom: 'parallélogramme', f: 'plane', svg: `<polygon points="32,25 94,25 68,75 6,75" ${T('#a8d5cf', '#4f9f94')}/>`, d: ['J’ai 4 côtés : mes côtés opposés sont parallèles et de même longueur, mais je n’ai aucun angle droit, et mes côtés ne sont pas tous égaux.']},
+  trirect: {nom: 'triangle rectangle', f: 'plane', svg: `<polygon points="15,86 15,18 86,86" ${T('#fcd59a', '#e2a23c')}/><path d="M15 76 L25 76 L25 86" fill="none" stroke="${NOIR}" stroke-width="1.5"/>`, d: ['Je suis un triangle qui a un angle droit.']},
+  triequi: {nom: 'triangle équilatéral', f: 'plane', svg: `<polygon points="50,14 90,83 10,83" ${T('#f9a8a8', '#d95f5f')}/>`, d: ['Je suis un triangle dont les 3 côtés ont la même longueur.', 'Je suis un triangle avec 3 angles égaux.']},
+  // Les solides : faces visibles en dégradé, arêtes cachées en pointillés.
+  sphere: {nom: 'boule (sphère)', f: 'solide', svg: `<defs><radialGradient id="gs" cx="35%" cy="32%"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c3c8f0"/><stop offset="1" stop-color="#7d86cf"/></radialGradient></defs><circle cx="50" cy="50" r="38" fill="url(#gs)" stroke="${NOIR}" stroke-width="2"/>`,
+    d: ['Je suis un solide tout rond, comme un ballon de football. Je n’ai ni face plate ni arête.']},
+  cube: {nom: 'cube', f: 'solide', svg: `<polygon points="14,38 62,38 62,86 14,86" ${T('#f8c9cf', NOIR)}/><polygon points="14,38 36,16 84,16 62,38" ${T('#fbdde1', NOIR)}/><polygon points="62,38 84,16 84,64 62,86" ${T('#f0a8b2', NOIR)}/><path d="M36 16 L36 64 L14 86 M36 64 L84 64" ${CACHE(NOIR)}/>`,
+    d: ['Je suis un solide avec 6 faces carrées identiques, comme un dé à jouer.']},
+  pave: {nom: 'pavé droit', f: 'solide', svg: `<polygon points="6,46 66,46 66,84 6,84" ${T('#bfe5df', NOIR)}/><polygon points="6,46 28,26 88,26 66,46" ${T('#d9f0ec', NOIR)}/><polygon points="66,46 88,26 88,64 66,84" ${T('#8fcfc5', NOIR)}/><path d="M28 26 L28 64 L6 84 M28 64 L88 64" ${CACHE(NOIR)}/>`,
+    d: ['Je suis un solide avec 6 faces rectangulaires qui ne sont pas toutes carrées, comme une boîte à chaussures.', 'Je suis un solide en forme de brique : 6 faces rectangulaires, plus longues que larges.']},
+  cylindre: {nom: 'cylindre', f: 'solide', svg: `<defs><linearGradient id="gc" x1="0" x2="1"><stop offset="0" stop-color="#e4ef8a"/><stop offset=".5" stop-color="#f4f9c4"/><stop offset="1" stop-color="#cfdc5c"/></linearGradient></defs><path d="M22 22 L22 78 A28 9 0 0 0 78 78 L78 22" fill="url(#gc)" stroke="${NOIR}" stroke-width="2.2"/><ellipse cx="50" cy="22" rx="28" ry="9" fill="#eef6b0" stroke="${NOIR}" stroke-width="2.2"/><path d="M22 78 A28 9 0 0 1 78 78" ${CACHE(NOIR)}/>`,
+    d: ['Je suis un solide avec deux disques identiques reliés par une surface courbe, comme une boîte de conserve.']},
+  cone: {nom: 'cône', f: 'solide', svg: `<defs><linearGradient id="gk" x1="0" x2="1"><stop offset="0" stop-color="#e9a9b7"/><stop offset="1" stop-color="#b9606f"/></linearGradient></defs><path d="M50 10 L84 76 A34 10 0 0 1 16 76 Z" fill="url(#gk)" stroke="${NOIR}" stroke-width="2.2" stroke-linejoin="round"/><path d="M16 76 A34 10 0 0 1 84 76" ${CACHE(NOIR)}/>`,
+    d: ['Je suis un solide avec une base en forme de disque et une pointe, comme un cornet de glace.']},
+  pyramide: {nom: 'pyramide', f: 'solide', svg: `<polygon points="10,78 58,88 50,10" ${T('#f6b1a2', NOIR)}/><polygon points="58,88 90,70 50,10" ${T('#e98a77', NOIR)}/><path d="M10 78 L42 62 L90 70 M42 62 L50 10" ${CACHE(NOIR)}/>`,
+    d: ['Je suis un solide avec une base carrée et 4 faces triangulaires qui se rejoignent en une pointe, comme les monuments d’Égypte.']},
+  prisme: {nom: 'prisme', f: 'solide', svg: `<polygon points="42,80 88,58 72,26 27,48" ${T('#a8d5cf', NOIR)}/><polygon points="10,80 42,80 27,48" ${T('#cdeae5', NOIR)}/><path d="M10 80 L56 58 L88 58 M56 58 L72 26" ${CACHE(NOIR)}/>`,
+    d: ['Je suis un solide avec 2 faces triangulaires identiques et 3 faces rectangulaires, comme une tente canadienne.']},
+  tetraedre: {nom: 'tétraèdre', f: 'solide', svg: `<polygon points="12,80 66,88 50,14" ${T('#fcd59a', NOIR)}/><polygon points="66,88 90,64 50,14" ${T('#eeb25c', NOIR)}/><path d="M12 80 L90 64" ${CACHE(NOIR)}/>`,
+    d: ['Je suis un solide avec 4 faces, toutes triangulaires : une pyramide dont la base est un triangle.']}
+};
+// Les formes qu'on confond facilement : elles sont proposées ensemble au niveau difficile.
+const PIEGES = {carre: ['losange', 'rectangle', 'cube'], rectangle: ['carre', 'parallelogramme', 'pave'], triangle: ['trirect', 'triequi', 'pyramide', 'tetraedre'], cercle: ['ellipse', 'ovale', 'sphere', 'cylindre'],
+  losange: ['carre', 'parallelogramme', 'trapeze'], ovale: ['ellipse', 'cercle', 'sphere'], ellipse: ['ovale', 'cercle', 'cylindre'], pentagone: ['hexagone', 'octogone'], hexagone: ['pentagone', 'octogone'], octogone: ['hexagone', 'pentagone'],
+  trapeze: ['parallelogramme', 'losange', 'rectangle'], parallelogramme: ['losange', 'trapeze', 'rectangle'], trirect: ['triangle', 'triequi'], triequi: ['triangle', 'trirect', 'pyramide'],
+  sphere: ['cercle', 'cylindre', 'cone'], cube: ['pave', 'carre', 'pyramide'], pave: ['cube', 'rectangle', 'prisme'], cylindre: ['cone', 'sphere', 'cercle'], cone: ['pyramide', 'cylindre', 'triangle'], pyramide: ['cone', 'tetraedre', 'triangle'],
+  prisme: ['pave', 'tetraedre', 'triangle'], tetraedre: ['pyramide', 'prisme', 'triequi']};
+const NIVEAUX = [
+  {id: 'f', titre: 'Facile : formes 2D', ids: Object.keys(FORMES).filter(k => FORMES[k].f !== 'solide'), nb: 4},
+  {id: 'm', titre: 'Moyen : solides 3D', ids: Object.keys(FORMES).filter(k => FORMES[k].f === 'solide'), nb: 4},
+  {id: 'd', titre: 'Difficile : 2D et 3D', ids: Object.keys(FORMES), nb: 6, pieges: true}
+];
+const score = Jeu.compteur('Devine la forme', 'formes trouvées');
+let niv = NIVEAUX[0], cible, choix, n, bons, attente, deja;
+
+zone.innerHTML = `<div id="niv"></div><section class="qcard"><div class="runbar"><span id="pos"></span><span id="pts"></span></div>
+  <p class="kicker" style="margin-top:.6rem">Qui suis-je ?</p><p class="devinette" id="dev"></p>
+  <div class="formes" id="formes" role="group" aria-label="Les formes"></div><div id="msg"></div>
+  <div class="actions"><button type="button" class="btn" id="suite" hidden>Devinette suivante</button></div></section>
+  <details class="fiche"><summary>📖 Revoir les formes</summary>
+    <h3>Les formes planes (2D)</h3><div class="fiche-grille">${Object.values(FORMES).filter(x => x.f !== 'solide').map(x => `<figure><svg viewBox="0 0 100 100" aria-hidden="true">${x.svg}</svg><figcaption>${x.nom}</figcaption></figure>`).join('')}</div>
+    <h3>Les solides (3D)</h3><div class="fiche-grille">${Object.values(FORMES).filter(x => x.f === 'solide').map(x => `<figure><svg viewBox="0 0 100 100" aria-hidden="true">${x.svg.replace(/id="(g\w)"/g, 'id="$1-f"').replace(/url\(#(g\w)\)/g, 'url(#$1-f)')}</svg><figcaption>${x.nom}</figcaption></figure>`).join('')}</div>
+  </details>`;
+Jeu.niveaux(Jeu.$('niv'), NIVEAUX, niv.id, id => { niv = NIVEAUX.find(x => x.id === id); partie(); });
+function partie(){ n = 0; bons = 0; deja = []; suivante(); }
+function suivante(){
+  if(n === 10){
+    Jeu.$('dev').textContent = ''; Jeu.$('formes').innerHTML = '';
+    Jeu.message(Jeu.$('msg'), bons >= 8 ? 'ok' : 'info', `Partie terminée : ${bons} / 10`, bons >= 8 ? 'Tu connais bien tes formes !' : 'Relis les explications, puis rejoue.');
+    Jeu.$('suite').textContent = 'Nouvelle partie'; attente = 'fin'; return;
+  }
+  // Une forme pas encore demandée dans cette partie, si possible.
+  const libres = niv.ids.filter(k => !deja.includes(k));
+  cible = choisir(libres.length ? libres : niv.ids); deja.push(cible);
+  let autres = niv.pieges ? (PIEGES[cible] || []).filter(k => niv.ids.includes(k)) : [];
+  autres = [...new Set([...Jeu.melanger(autres), ...Jeu.melanger(niv.ids.filter(k => k !== cible))])].filter(k => k !== cible).slice(0, niv.nb - 1);
+  choix = Jeu.melanger([cible, ...autres]);
+  n++; attente = false;
+  // Si d'autres triangles sont proposés, la devinette du triangle quelconque doit les exclure.
+  const autresTriangles = choix.some(k => k !== cible && ['trirect', 'triequi'].includes(k));
+  Jeu.$('dev').textContent = choisir(autresTriangles && FORMES[cible].dd ? FORMES[cible].dd : FORMES[cible].d);
+  Jeu.$('formes').innerHTML = choix.map((k, i) => `<button type="button" data-k="${k}" aria-label="Forme ${i + 1}"><svg viewBox="0 0 100 100" aria-hidden="true">${FORMES[k].svg}</svg><span class="nom"></span></button>`).join('');
+  Jeu.$('formes').querySelectorAll('button').forEach(b => b.addEventListener('click', () => repondre(b)));
+  Jeu.$('pos').textContent = `Devinette ${n} sur 10`; Jeu.$('pts').textContent = `${bons} trouvée${bons > 1 ? 's' : ''}`;
+  Jeu.$('suite').hidden = true; Jeu.message(Jeu.$('msg'), '', '', '');
+}
+function repondre(b){
+  if(attente) return;
+  const k = b.dataset.k, ok = k === cible; if(ok) bons++;
+  attente = true;
+  Jeu.$('formes').querySelectorAll('button').forEach(x => { x.disabled = true; x.querySelector('.nom').textContent = `${FORMES[x.dataset.k].nom} · ${FORMES[x.dataset.k].f === 'solide' ? '3D' : '2D'}`; if(x.dataset.k === cible) x.classList.add('ok'); });
+  if(!ok) b.classList.add('bad');
+  const nom = FORMES[cible].nom, art = /^[aeéiouyh]/i.test(nom) ? 'l’' : ['boule (sphère)', 'pyramide'].includes(nom) ? 'la ' : 'le ', dim = FORMES[cible].f === 'solide' ? 'un solide 3D' : 'une forme 2D';
+  Jeu.message(Jeu.$('msg'), ok ? 'ok' : 'bad', ok ? `Oui, c’est ${art}${nom} !` : `C’était ${art}${nom}`, ok ? `C’est ${dim}.` : `Tu as touché : ${FORMES[k].nom}. ${Jeu.esc(FORMES[k].d[0])}`);
+  score.partie(ok, Jeu.$('dev').textContent, FORMES[k].nom, FORMES[cible].nom);
+  Jeu.$('suite').textContent = n === 10 ? 'Voir le résultat' : 'Devinette suivante'; Jeu.$('suite').hidden = false; Jeu.$('suite').focus();
+}
+Jeu.$('suite').addEventListener('click', () => attente === 'fin' ? partie() : suivante());
+partie();
+</script>
+</body>
+</html>

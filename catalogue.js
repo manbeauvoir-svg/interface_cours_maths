@@ -48,9 +48,9 @@ const RUBRIQUES = [
   { id: "jeux",        titre: "Jeux et quiz", icone: "🎮", couleur: "#a21caf", intro: "Le positionnement, les tests, des jeux de raisonnement et des jeux avec les chiffres.", groupes: {
     "Par où commencer": { icone: "🧭", intro: "Le quiz de positionnement : quels cours survoler, lesquels travailler." },
     "Les tests": { icone: "🏁", intro: "Un test par thème, validé à 80 %." },
-    "Raisonnement": { icone: "🧠", intro: "Suites logiques, énigmes, cible à atteindre, nombre mystère." },
+    "Raisonnement": { icone: "🧠", intro: "Suites logiques, énigmes, cible, nombre mystère, formes géométriques." },
     "Jeux de chiffres": { icone: "🎲", intro: "Sudomaths, memory, bataille de fractions, conversions, calcul éclair…" },
-    "Au quotidien": { icone: "🛒", intro: "Faire ses courses, aménager une pièce : les maths de tous les jours." }
+    "Au quotidien": { icone: "🛒", intro: "Faire ses courses, rendre la monnaie, aménager une pièce : les maths de tous les jours." }
   } },
   { id: "evaluations", titre: "Évaluations", icone: "📝", couleur: "#4338ca", intro: "À faire à la demande du formateur : une évaluation par thème, au quotidien et au travail.", horsParcours: true }
 ];
@@ -146,6 +146,8 @@ const ACTIVITES = [
   { titre: "Convertis vite", description: "Une minute de conversions : longueurs, masses, capacités, aires, volumes et durées.", icone: "⏱️", rubrique: "jeux", groupe: "Jeux de chiffres", theme: "Conversion", fichier: "jeu-convertis-vite.html" },
   { titre: "Le bon prix", description: "Soldes, prix au kilo, promotions, rendu de monnaie : trouver le bon prix ou la meilleure affaire.", icone: "🏷️", rubrique: "jeux", groupe: "Au quotidien", theme: "Pourcentage", fichier: "jeu-bon-prix.html" },
   { titre: "Aménage la pièce", description: "Placer des meubles à l’échelle : largeur, profondeur, murs et porte. Puis calculer la surface libre.", icone: "🛋️", rubrique: "jeux", groupe: "Au quotidien", theme: "Mesures", fichier: "jeu-amenage-piece.html" },
+  { titre: "Rendu de monnaie", description: "En caisse : lire le ticket, puis rendre la monnaie avec les pièces et les billets du tiroir.", icone: "💶", rubrique: "jeux", groupe: "Au quotidien", theme: "Numération", fichier: "jeu-rendu-monnaie.html" },
+  { titre: "Devine la forme", description: "Une devinette décrit une forme : carré, losange, octogone, cylindre, pyramide… Touche la bonne.", icone: "🔷", rubrique: "jeux", groupe: "Raisonnement", theme: "Géométrie", fichier: "jeu-formes.html" },
 
   // ---------- ÉVALUATIONS ----------
   { titre: "Évaluation – Numération et calcul", description: "16 questions. Situations de la vie courante et du travail : écrire, comparer, arrondir, calculer, résoudre.", icone: "🔢", rubrique: "evaluations", theme: "Numération", fichier: "eval-num.html" },

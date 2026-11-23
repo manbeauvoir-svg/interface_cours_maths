@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rendu de monnaie</title>
+<link rel="stylesheet" href="livret/polices/polices.css?v=202611231017">
+<link rel="stylesheet" href="numeration/numeration.css?v=202611231017">
+<link rel="stylesheet" href="jeux/jeux.css?v=202611231017">
+<style>
+.comptoir{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem;align-items:start}
+@media (max-width:40rem){.comptoir{grid-template-columns:1fr}}
+.ticket{background:#fffdf6;color:#2b2b2b;border-radius:.3rem;padding:1rem 1rem 1.4rem;font:500 .98rem var(--f-num);box-shadow:0 2px 8px rgba(0,0,0,.25);position:relative;
+  -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,radial-gradient(circle 6px at 8px 10px,#0000 98%,#000) bottom/16px 10px repeat-x;
+          mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,radial-gradient(circle 6px at 8px 10px,#0000 98%,#000) bottom/16px 10px repeat-x}
+.ticket h3{font:700 1rem var(--f-body);text-align:center;letter-spacing:.15em;margin:0 0 .5rem}
+.ticket .l{display:flex;justify-content:space-between;gap:.5rem;padding:.15rem 0}
+.ticket .l span:first-child{display:flex;gap:.4rem;align-items:center}
+.ticket .tot{border-top:2px dashed #999;margin-top:.4rem;padding-top:.4rem;font-weight:700;font-size:1.1rem}
+.ticket .emo{font-size:1.4rem;line-height:1}
+.client{background:var(--bg);border:1px solid var(--line);border-radius:.75rem;padding:.8rem}
+.client p{margin:.2rem 0 .5rem;font-weight:700}
+.argent{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;min-height:3.4rem}
+.argent svg{display:block}
+.tiroir{background:linear-gradient(#5a4636,#3f3026);border-radius:.8rem;padding:.7rem;margin-top:1rem;box-shadow:inset 0 3px 8px rgba(0,0,0,.5)}
+.tiroir .rang{display:flex;flex-wrap:wrap;gap:.45rem;justify-content:center;padding:.35rem 0}
+.tiroir button,.plateau-rendu button{background:none;border:0;padding:0;cursor:pointer;border-radius:.4rem;line-height:0}
+.tiroir button:hover svg,.tiroir button:focus-visible svg{transform:translateY(-3px)}
+.tiroir svg{transition:transform .1s}
+.plateau-rendu{min-height:4.4rem;border:3px dashed var(--accent);border-radius:.8rem;padding:.5rem;display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;background:var(--accent-soft)}
+.plateau-rendu .vide{color:var(--muted);font-weight:700;padding:.4rem}
+.somme{font:700 1.4rem var(--f-num);text-align:center;margin:.5rem 0}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap"></div>
+<script src="livret/export-resultat.js?v=202611231017"></script>
+<script src="livret/resultat-activite.js?v=202611231017"></script>
+<script src="jeux/jeux.js?v=202611231017"></script>
+<script>
+/* Le client paie, tu rends la monnaie avec les pièces et les billets du tiroir-caisse.
+   Tous les montants sont calculés en centimes : aucune erreur d'arrondi. */
+const zone = Jeu.page({lettre: '€', titre: 'Rendu de monnaie', consigne: 'Tu es en caisse. Lis le ticket, regarde ce que le client te donne, puis <b>rends la monnaie</b> en touchant les pièces et les billets du tiroir. Touche une pièce du plateau pour la reprendre.<br>💡 Méthode : on compte <b>en avançant</b> depuis le prix jusqu’à la somme donnée.'});
+const {hasard: h, choisir} = Jeu;
+// Les pièces et les billets, en centimes.
+const VALEURS = [5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1];
+const BILLET = {500: ['#9aa3ad', '#6f7882'], 1000: ['#e2777a', '#b5474c'], 2000: ['#6f9fe0', '#3f6db3'], 5000: ['#f0a35a', '#c2732c']};
+const ARTICLES = [['🥖', 'Baguette', 95, 140], ['🧀', 'Fromage', 250, 690], ['🍎', 'Pommes (1 kg)', 199, 349], ['🥛', 'Lait', 99, 145], ['☕', 'Café', 289, 649], ['🍫', 'Chocolat', 129, 299], ['🧃', 'Jus de fruits', 179, 329], ['🥚', 'Œufs (x 12)', 299, 459],
+  ['🧴', 'Shampooing', 249, 599], ['🧻', 'Papier toilette', 299, 699], ['🍝', 'Pâtes', 89, 199], ['🍅', 'Tomates', 149, 349], ['🥐', 'Croissants', 120, 480], ['📰', 'Journal', 150, 290], ['🔋', 'Piles', 399, 899], ['🧼', 'Savon', 99, 249]];
+const eur = c => Jeu.nb((c / 100).toFixed(2).replace('.', ',')) + ' €';
+function dessin(v, taille = 1){
+  if(v >= 500){
+    const [c1, c2] = BILLET[v], w = 86 * taille, hh = 46 * taille;
+    return `<svg width="${w}" height="${hh}" viewBox="0 0 86 46" role="img" aria-label="billet de ${v / 100} euros"><rect x="1" y="1" width="84" height="44" rx="4" fill="${c1}" stroke="${c2}" stroke-width="2"/>
+      <rect x="6" y="6" width="74" height="34" rx="2" fill="none" stroke="#fff" stroke-opacity=".5"/><circle cx="64" cy="23" r="12" fill="${c2}" opacity=".45"/>
+      <text x="8" y="20" font-family="Arial" font-weight="700" font-size="15" fill="#fff">${v / 100}</text><text x="8" y="38" font-family="Arial" font-weight="700" font-size="9" fill="#fff">EURO</text>
+      <text x="64" y="28" text-anchor="middle" font-family="Arial" font-weight="700" font-size="13" fill="#fff">€</text></svg>`;
+  }
+  // Pièces : cuivre (1, 2, 5 c), or (10, 20, 50 c), bicolores (1 et 2 €).
+  const r = {1: 15, 2: 17, 5: 19, 10: 18, 20: 20, 50: 22, 100: 21, 200: 23}[v] * taille, d = r * 2 + 4;
+  const cuivre = v <= 5, bico = v >= 100;
+  const ext = cuivre ? ['#d98f5b', '#9c5a2e'] : bico ? (v === 100 ? ['#d8c46a', '#9a8530'] : ['#c9ccd1', '#8a8e95']) : ['#e7c65a', '#a8862a'];
+  const int = bico ? (v === 100 ? ['#c9ccd1', '#8a8e95'] : ['#d8c46a', '#9a8530']) : ext;
+  const txt = v >= 100 ? `${v / 100} €` : `${v} c`;
+  return `<svg width="${d}" height="${d}" viewBox="0 0 ${d} ${d}" role="img" aria-label="pièce de ${v >= 100 ? v / 100 + ' euro' + (v > 100 ? 's' : '') : v + ' centime' + (v > 1 ? 's' : '')}">
+    <circle cx="${d / 2}" cy="${d / 2}" r="${r}" fill="${ext[0]}" stroke="${ext[1]}" stroke-width="2"/>
+    <circle cx="${d / 2}" cy="${d / 2}" r="${bico ? r * .68 : r * .82}" fill="${int[0]}" stroke="${int[1]}" stroke-width="1"/>
+    <text x="${d / 2}" y="${d / 2 + r * .25}" text-anchor="middle" font-family="Arial" font-weight="700" font-size="${r * .62}" fill="#3a2a12">${txt}</text></svg>`;
+}
+const NIVEAUX = [
+  {id: 'f', titre: 'Facile', arrondi: 50, payer: [1000, 2000], voirTotal: true},
+  {id: 'm', titre: 'Moyen', arrondi: 10, payer: [2000, 5000], voirTotal: true},
+  {id: 'd', titre: 'Difficile', arrondi: 1, payer: [2000, 5000], voirTotal: false, appoint: true}
+];
+const score = Jeu.compteur('Rendu de monnaie', 'monnaies justes');
+let niv = NIVEAUX[0], achat, rendu, fini;
+
+zone.innerHTML = `<div id="niv"></div><div class="plateau">
+  <div class="comptoir"><div class="ticket" id="ticket"></div>
+    <div class="client"><p>🧍 Le client te donne :</p><div class="argent" id="donne"></div><p id="a-rendre" style="margin-top:.7rem"></p></div></div>
+  <div class="tiroir" aria-label="Tiroir-caisse"><div class="rang" id="billets"></div><div class="rang" id="pieces"></div></div>
+  <p style="font-weight:700;margin:.8rem 0 .3rem">Ta monnaie, sur le plateau :</p>
+  <div class="plateau-rendu" id="rendu" aria-live="polite"></div><div class="somme" id="somme"></div>
+  <div class="actions" style="justify-content:center"><button type="button" class="btn" id="valider">Rendre la monnaie</button>
+    <button type="button" class="btn ghost" id="vider">Vider le plateau</button><button type="button" class="btn ghost" id="nouv">Client suivant</button></div>
+  <div id="msg"></div></div>`;
+Jeu.niveaux(Jeu.$('niv'), NIVEAUX, niv.id, id => { niv = NIVEAUX.find(x => x.id === id); nouveau(); });
+Jeu.$('billets').innerHTML = VALEURS.filter(v => v >= 500).map(v => `<button type="button" data-v="${v}" aria-label="Ajouter un billet de ${v / 100} euros">${dessin(v)}</button>`).join('');
+Jeu.$('pieces').innerHTML = VALEURS.filter(v => v < 500).map(v => `<button type="button" data-v="${v}" aria-label="Ajouter ${v >= 100 ? v / 100 + ' euro' : v + ' centime'}${v > 1 && v !== 100 ? 's' : ''}">${dessin(v)}</button>`).join('');
+document.querySelectorAll('.tiroir button').forEach(b => b.addEventListener('click', () => { if(!fini){ rendu.push(+b.dataset.v); majRendu(); } }));
+
+// La monnaie la plus simple : le moins de pièces et de billets possible.
+const optimal = c => { const out = []; for(const v of VALEURS) while(c >= v){ out.push(v); c -= v; } return out; };
+function nouveau(){
+  for(;;){
+    const n = h(1, niv.id === 'f' ? 2 : 4), lignes = Jeu.melanger(ARTICLES).slice(0, n).map(([e, nom, a, b]) => {
+      let p = h(a, b); p = Math.max(niv.arrondi, Math.round(p / niv.arrondi) * niv.arrondi);
+      if(niv.id === 'f' && Math.random() < .5) p = Math.max(100, Math.round(p / 100) * 100);
+      return {e, nom, p};
+    });
+    const total = lignes.reduce((s, l) => s + l.p, 0);
+    const billet = niv.payer.find(v => v > total); if(!billet) continue;
+    // Au niveau difficile, le client fait parfois l'appoint pour recevoir un compte rond.
+    let donne = [billet];
+    // Par exemple, pour 13,70 €, il donne 20 € et 70 c : on lui rend 7 € tout rond.
+    if(niv.appoint && Math.random() < .45 && total % 100) donne.push(...optimal(total % 100));
+    const recu = donne.reduce((s, v) => s + v, 0), a = recu - total;
+    if(a <= 0) continue;
+    achat = {lignes, total, donne, recu, a}; break;
+  }
+  rendu = []; fini = false;
+  Jeu.$('ticket').innerHTML = `<h3>SUPÉRETTE</h3>${achat.lignes.map(l => `<div class="l"><span><span class="emo" aria-hidden="true">${l.e}</span>${Jeu.esc(l.nom)}</span><span>${eur(l.p)}</span></div>`).join('')}<div class="l tot"><span>TOTAL</span><span>${eur(achat.total)}</span></div>`;
+  Jeu.$('donne').innerHTML = achat.donne.map(v => dessin(v, .9)).join('');
+  Jeu.$('a-rendre').innerHTML = `Soit <b>${eur(achat.recu)}</b> pour payer <b>${eur(achat.total)}</b>.`;
+  ['valider', 'vider'].forEach(b => Jeu.$(b).disabled = false);
+  Jeu.message(Jeu.$('msg'), '', '', ''); majRendu();
+}
+function majRendu(){
+  const s = rendu.reduce((a, v) => a + v, 0);
+  Jeu.$('rendu').innerHTML = rendu.length ? rendu.slice().sort((a, b) => b - a).map((v, k) => `<button type="button" data-k="${k}" aria-label="Reprendre ${v >= 100 ? v / 100 + ' €' : v + ' c'}">${dessin(v, .8)}</button>`).join('') : '<span class="vide">Le plateau est vide.</span>';
+  const tri = rendu.slice().sort((a, b) => b - a);
+  Jeu.$('rendu').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { if(fini) return; const v = tri[+b.dataset.k]; rendu.splice(rendu.indexOf(v), 1); majRendu(); }));
+  Jeu.$('somme').textContent = niv.voirTotal || fini ? `Tu rends : ${eur(s)}` : 'Compte bien : le total n’est pas affiché à ce niveau.';
+}
+// L'explication « en avançant » : jusqu'à l'euro rond, puis jusqu'à la dizaine, puis jusqu'à la somme reçue.
+function methode(){
+  if(achat.donne.length > 1) return `Le client a fait l’appoint avec ${eur(achat.recu - achat.donne[0])} : on lui rend ${eur(achat.recu)} − ${eur(achat.total)} = ${eur(achat.a)}, un compte rond.`;
+  const etapes = []; let x = achat.total;
+  const pas = c => { const cible = Math.min(achat.recu, c); if(cible > x){ etapes.push(`${eur(x)} → ${eur(cible)} : + ${eur(cible - x)}`); x = cible; } };
+  pas(Math.ceil(x / 100) * 100); pas(Math.ceil(x / 500) * 500); pas(Math.ceil(x / 1000) * 1000); pas(achat.recu);
+  return etapes.join('<br>');
+}
+Jeu.$('valider').addEventListener('click', () => {
+  if(fini) return;
+  const s = rendu.reduce((a, v) => a + v, 0);
+  if(!rendu.length){ Jeu.message(Jeu.$('msg'), '', '', 'Pose d’abord la monnaie sur le plateau.'); return; }
+  if(s !== achat.a){
+    Jeu.message(Jeu.$('msg'), 'bad', s > achat.a ? 'Tu rends trop !' : 'Il manque de la monnaie', `Tu rends ${eur(s)}. Recompte en avançant depuis ${eur(achat.total)} jusqu’à ${eur(achat.recu)}. Tu peux corriger le plateau.`);
+    if(!niv.voirTotal) Jeu.$('somme').textContent = `Tu rends : ${eur(s)}`;
+    return;
+  }
+  fini = true; majRendu();
+  ['valider', 'vider'].forEach(b => Jeu.$(b).disabled = true);
+  const opt = optimal(achat.a);
+  const mieux = rendu.length > opt.length ? `<br>Juste, mais on peut rendre avec moins de pièces (${opt.length}) : ${opt.map(v => v >= 100 ? v / 100 + ' €' : v + ' c').join(' + ')}.` : '<br>Et avec le moins de pièces possible. 👏';
+  Jeu.message(Jeu.$('msg'), 'ok', `Bravo, c’est juste : ${eur(achat.a)}`, `${methode()}${mieux}`);
+  score.partie(true, `Payer ${eur(achat.total)} avec ${eur(achat.recu)}`, eur(s), eur(achat.a));
+});
+Jeu.$('vider').addEventListener('click', () => { if(!fini){ rendu = []; majRendu(); } });
+Jeu.$('nouv').addEventListener('click', () => {
+  if(!fini && rendu.length) score.partie(false, `Payer ${eur(achat.total)} avec ${eur(achat.recu)}`, 'abandon', eur(achat.a));
+  nouveau();
+});
+nouveau();
+</script>
+</body>
+</html>
