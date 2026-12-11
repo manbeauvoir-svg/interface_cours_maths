@@ -16,11 +16,28 @@ const Meubles = (() => {
       for(let x = 25; x < l - 15; x += 30) s += `<line x1="${x}" y1="${p * .3 + 22}" x2="${x}" y2="${p - 10}" stroke="#5b87ae" stroke-width="1"/>`;
       return s;
     },
-    'Chevet'(l, p){ const r = Math.min(l, p) * .3; return R(0, 0, l, p, bois, `rx="3" ${trait}`) + C(l / 2, p / 2, r, '#f6dc8c', 'stroke="#c9a646" stroke-width="2"') + C(l / 2, p / 2, r * .35, '#c9a646'); },
+    // Table de chevet : le plateau en bois, une lampe (abat-jour plissé vu du dessus) et un réveil.
+    'Chevet'(l, p){
+      const r = Math.min(l, p) * .22, cx = l * .34, cy = p * .32;
+      let s = R(0, 0, l, p, bois, `rx="3" ${trait}`) + R(2, p - 6, l - 4, 4, '#8a5e36', 'rx="1"') + C(l / 2, p - 4, 1.6, '#e8d28a');
+      s += C(cx, cy, r, '#fbe7a1', 'stroke="#c9a646" stroke-width="1.8"');
+      for(let k = 0; k < 8; k++){ const a = k * Math.PI / 4; s += `<line x1="${(cx + r * .35 * Math.cos(a)).toFixed(1)}" y1="${(cy + r * .35 * Math.sin(a)).toFixed(1)}" x2="${(cx + r * .95 * Math.cos(a)).toFixed(1)}" y2="${(cy + r * .95 * Math.sin(a)).toFixed(1)}" stroke="#d9b54f" stroke-width="1"/>`; }
+      s += C(cx, cy, r * .3, '#fff6cc', 'stroke="#c9a646"');
+      const rx = l * .76, ry = p * .3, rr = Math.min(l, p) * .11;
+      return s + C(rx, ry, rr, '#ffffff', 'stroke="#c0392b" stroke-width="1.8"') + `<path d="M${rx} ${ry - rr * .6} L${rx} ${ry} L${rx + rr * .5} ${ry}" stroke="#2b2b2b" stroke-width="1" fill="none"/>`;
+    },
+    // Armoire : vue du dessus, la penderie ouverte avec ses vêtements de couleur sur la tringle, et les deux portes devant.
     'Armoire'(l, p){
-      let s = R(0, 0, l, p, boisFonce, `rx="2" ${trait}`) + R(3, 3, l - 6, p - 6, '#7d5a3f') + `<line x1="6" y1="${p / 2}" x2="${l - 6}" y2="${p / 2}" stroke="#c8c8c8" stroke-width="2.5"/>`;
-      for(let x = 12; x < l - 8; x += 11) s += `<path d="M${x} ${p / 2 - 10} L${x + 3} ${p / 2} L${x} ${p / 2 + 10}" fill="none" stroke="#e8e2d6" stroke-width="2"/>`;
-      return s + `<line x1="${l / 2}" y1="${p - 4}" x2="${l / 2}" y2="${p}" stroke="#3d2b1f" stroke-width="2"/>` + R(l / 2 - 8, p - 5, 5, 3, '#d9c27a') + R(l / 2 + 3, p - 5, 5, 3, '#d9c27a');
+      let s = R(0, 0, l, p, boisFonce, `rx="2" ${trait}`) + R(3, 3, l - 6, p - 10, '#efe6d6');
+      s += `<line x1="5" y1="${p * .42}" x2="${l - 5}" y2="${p * .42}" stroke="#8d8d8d" stroke-width="2.5" stroke-linecap="round"/>`;
+      const couleurs = ['#c0392b', '#2e86c1', '#27ae60', '#f1c40f', '#8e44ad', '#e67e22', '#34495e', '#e84393'];
+      const h = Math.min(p * .62, 34), y0 = p * .42 - h / 2;
+      for(let x = 9, k = 0; x < l - 9; x += 8.5, k++){
+        s += R(x - 3, y0, 6, h, couleurs[k % couleurs.length], 'rx="2" stroke="#00000033" stroke-width=".8"') + `<path d="M${x} ${p * .42 - 3} q2 -3 0 -5" stroke="#555" stroke-width="1" fill="none"/>`;
+      }
+      // Les deux portes, à l'avant, avec leurs poignées.
+      s += R(3, p - 7, l / 2 - 4, 5, '#8a5e36', 'rx="1"') + R(l / 2 + 1, p - 7, l / 2 - 4, 5, '#8a5e36', 'rx="1"');
+      return s + R(l / 2 - 7, p - 6, 4, 3, '#e8d28a') + R(l / 2 + 3, p - 6, 4, 3, '#e8d28a');
     },
     'Bureau'(l, p){
       return R(0, 0, l, p, '#c89b6d', `rx="3" ${trait}`) + R(l * .3, 5, l * .4, 7, '#2f3237', 'rx="2"') + R(l * .45, 12, l * .1, 5, '#555')

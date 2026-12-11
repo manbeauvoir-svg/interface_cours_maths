@@ -2,9 +2,14 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="icones/icone.svg" type="image/svg+xml">
+<link rel="icon" href="icones/icone-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<link rel="manifest" href="icones/manifest.webmanifest">
+<meta name="theme-color" content="#7b1d2a">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Suivi formateur</title>
-<link rel="stylesheet" href="bilan.css?v=202611231017">
+<link rel="stylesheet" href="bilan.css?v=202612111047">
 </head>
 <body>
 <header class="tete">
@@ -17,6 +22,7 @@
       <label class="btn" for="fichiers">Ou choisir des fichiers</label>
       <input id="fichiers" type="file" accept=".xlsx,.json" multiple hidden>
       <button id="excel" class="btn" type="button" hidden>📊 Tout télécharger en Excel</button>
+      <a class="btn" href="modifier.html" style="text-decoration:none">✏️ Modifier le site</a>
     </div>
   </div>
 </header>
@@ -30,10 +36,10 @@
     <button id="vider" class="btn" type="button">Effacer les progressions de tous les stagiaires de ce poste</button>
   </section>
 </main>
-<script src="catalogue.js?v=202611231017"></script>
-<script src="xlsx.js?v=202611231017"></script>
-<script src="bilan-commun.js?v=202611231017"></script>
-<script src="bilan-vue.js?v=202611231017"></script>
+<script src="catalogue.js?v=202612111047"></script>
+<script src="xlsx.js?v=202612111047"></script>
+<script src="bilan-commun.js?v=202612111047"></script>
+<script src="bilan-vue.js?v=202612111047"></script>
 <script>
   const $ = id => document.getElementById(id);
   const creer = BilanVue.creer;

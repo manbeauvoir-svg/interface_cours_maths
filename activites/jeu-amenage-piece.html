@@ -2,11 +2,16 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="../icones/icone.svg" type="image/svg+xml">
+<link rel="icon" href="../icones/icone-192.png" type="image/png">
+<link rel="apple-touch-icon" href="../icones/apple-touch-icon.png">
+<link rel="manifest" href="../icones/manifest.webmanifest">
+<meta name="theme-color" content="#7b1d2a">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aménage la pièce</title>
-<link rel="stylesheet" href="livret/polices/polices.css?v=202611231017">
-<link rel="stylesheet" href="numeration/numeration.css?v=202611231017">
-<link rel="stylesheet" href="jeux/jeux.css?v=202611231017">
+<link rel="stylesheet" href="livret/polices/polices.css?v=202612111047">
+<link rel="stylesheet" href="numeration/numeration.css?v=202612111047">
+<link rel="stylesheet" href="jeux/jeux.css?v=202612111047">
 <style>
 #plan{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 #plan .meuble{cursor:grab}
@@ -20,10 +25,10 @@
 </head>
 <body>
 <div class="wrap" id="wrap"></div>
-<script src="livret/export-resultat.js?v=202611231017"></script>
-<script src="livret/resultat-activite.js?v=202611231017"></script>
-<script src="jeux/jeux.js?v=202611231017"></script>
-<script src="jeux/meubles.js?v=202611231017"></script>
+<script src="livret/export-resultat.js?v=202612111047"></script>
+<script src="livret/resultat-activite.js?v=202612111047"></script>
+<script src="jeux/jeux.js?v=202612111047"></script>
+<script src="jeux/meubles.js?v=202612111047"></script>
 <script>
 /* Placer des meubles dans une pièce dessinée à l'échelle : ils doivent tenir entre les murs, ne pas se chevaucher
    et laisser la porte libre. Toutes les mesures sont en cm. Chaque pièce a une solution connue (« solution »). */
@@ -106,14 +111,21 @@ function dessiner(){
   s += `<text x="0" y="${P + 44}" style="font:700 15px sans-serif;fill:var(--muted)">Réserve · 1 carreau = 50 cm</text>`;
   items.forEach(it => {
     const [w, h] = dims(it), e = etat(it);
-    const bord = e === 'ok' ? 'var(--ok)' : e === 'bad' ? 'var(--bad)' : 'transparent';
+    // Aménagement validé (ou solution affichée) : tous les meubles passent au vert.
+    const valide = phase === 'calcul', bord = valide || e === 'ok' ? 'var(--ok)' : e === 'bad' ? 'var(--bad)' : 'transparent';
     const orient = ['', ', tourné d’un quart de tour', ', retourné', ', tourné de trois quarts de tour'][it.r];
     s += `<g class="meuble${choisi === it.i ? ' choisi' : ''}" data-i="${it.i}" tabindex="0" role="button" aria-label="${it.nom}, ${it.l} sur ${it.p} cm${orient}">
       <title>${it.nom} : ${it.l} × ${it.p} cm</title>
       ${Meubles.dessin(it.nom, it.l, it.p, it.x, it.y, it.r)}
-      <rect x="${it.x}" y="${it.y}" width="${w}" height="${h}" rx="4" style="fill:${e === 'bad' ? 'var(--bad)' : 'transparent'};fill-opacity:.35;stroke:${bord};stroke-width:3"/>
-      ${w >= 90 && h >= 40 ? `<g style="pointer-events:none"><rect x="${it.x + w / 2 - 44}" y="${it.y + h - 22}" width="88" height="18" rx="9" fill="#000" fill-opacity=".55"/>
-        <text x="${it.x + w / 2}" y="${it.y + h - 9}" text-anchor="middle" style="font:700 12px sans-serif;fill:#fff">${w} × ${h}</text></g>` : ''}</g>`;
+      <rect x="${it.x}" y="${it.y}" width="${w}" height="${h}" rx="4" style="fill:${valide ? 'var(--ok)' : e === 'bad' ? 'var(--bad)' : 'transparent'};fill-opacity:${valide ? .3 : .35};stroke:${bord};stroke-width:${valide ? 5 : 3}"/>
+      ${(() => {
+        // Le nom du meuble, avec ses mesures s'il y a la place ; sur les petits meubles, le nom seul, en petit.
+        const complet = `${it.nom} · ${w} × ${h}`, grand = w >= 90 && h >= 40 && complet.length * 12 * .58 + 10 <= w - 4;
+        const txt = grand ? complet : it.nom, fs = w >= 90 && h >= 40 ? 12 : 9;
+        const lw = Math.min(w - 4, txt.length * fs * .58 + 10);
+        return `<g style="pointer-events:none"><rect x="${it.x + w / 2 - lw / 2}" y="${it.y + h - fs - 8}" width="${lw}" height="${fs + 6}" rx="${(fs + 6) / 2}" fill="#000" fill-opacity=".6"/>
+          <text x="${it.x + w / 2}" y="${it.y + h - 6}" text-anchor="middle" style="font:700 ${fs}px sans-serif;fill:#fff">${txt}</text></g>`;
+      })()}</g>`;
   });
   svg.innerHTML = s;
   svg.querySelectorAll('.meuble').forEach(g => {
@@ -193,7 +205,7 @@ Jeu.$('voir').addEventListener('click', () => {
 });
 // Deuxième étape : l'aire de la pièce et la surface qui reste libre.
 function questions(){
-  phase = 'calcul';
+  phase = 'calcul'; choisi = null; dessiner();
   ['verif', 'voir', 'tourner'].forEach(b => Jeu.$(b).disabled = true);
   const aire = piece.L * piece.P / 10000, meubles = items.reduce((a, it) => a + it.l * it.p, 0) / 10000, libre = aire - meubles;
   const Q = [
